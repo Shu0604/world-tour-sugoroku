@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#02050b">
+<title>世界一周すごろく</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+</head>
+<body>
+<canvas id="globe" aria-label="3D地球儀。ドラッグで回転、ホイールやピンチで拡大"></canvas>
+<div id="labels" aria-hidden="true"></div>
+<header id="hud" hidden></header>
+<section id="panel" hidden aria-live="polite"></section>
+<main id="screen"><p class="loading">地球を描いています…</p></main>
+<dialog id="book"></dialog>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
