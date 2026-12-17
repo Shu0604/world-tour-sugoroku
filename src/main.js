@@ -14,8 +14,8 @@ async function main() {
   while (true) {
     let G = null;
     if (next === 'title') {
-      const saved = load('sugoroku-save'), ok = saved?.v === 4 ? saved : null;
-      const r = await ui.title(ok, load('sugoroku-best4'));
+      const saved = load('sugoroku-save'), ok = saved?.v === 5 ? saved : null;
+      const r = await ui.title(ok, load('sugoroku-best5'));
       if (r.load) { G = ok; setup = { days: ok.days, players: ok.players.map(p => ({ name: p.name, cpu: p.cpu })) }; } else setup = r;
     }
     G ||= newGame(setup.players, setup.days);
@@ -23,9 +23,9 @@ async function main() {
     store('sugoroku-save', null);
     let record = false;
     if (G.players.length === 1 && G.days === 100 && G.players[0].result.type === 'goal') {
-      const q = score(G.players[0]), best = load('sugoroku-best4');
+      const q = score(G.players[0]), best = load('sugoroku-best5');
       record = !best || q.total > best.total;
-      if (record) store('sugoroku-best4', { total: q.total, title: q.title });
+      if (record) store('sugoroku-best5', { total: q.total, title: q.title });
     }
     next = await ui.ending(G, record);
   }

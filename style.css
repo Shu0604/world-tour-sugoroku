@@ -52,7 +52,7 @@ svg.i{width:1.25em;height:1.25em;fill:currentColor;vertical-align:-.25em;flex:no
 .g.mi span{font:600 15px/1.3 var(--code);font-variant-numeric:tabular-nums;white-space:nowrap}.g.mi span i{font-style:normal;font-size:10px;color:var(--c);margin-right:3px}
 .sub{display:flex;gap:6px;flex-wrap:wrap}.sub:empty{display:none}
 .dest,.chip{border-radius:8px;min-height:32px;padding:3px 12px;font-size:12px;font-weight:600;display:flex;align-items:center;gap:5px;background:var(--glass);border:1px solid var(--line)}
-.dest{border-color:rgba(232,72,63,.75);background:rgba(88,22,22,.82)}.dest:hover{background:rgba(120,30,28,.9)}.dest b{font-size:13.5px}.chip.tanu{background:rgba(120,70,20,.9);border-color:#d9922c}
+.dest{border-color:rgba(232,72,63,.75);background:rgba(88,22,22,.82)}.dest:hover{background:rgba(120,30,28,.9)}.dest b{font-size:13.5px}.chip.warn{background:rgba(120,70,20,.9);border-color:#d9922c}
 .vs{display:grid;gap:4px}
 .vs div{display:flex;gap:10px;align-items:baseline;border-radius:7px;padding:4px 12px;background:var(--glass);border:1px solid var(--line);font-size:11.5px;color:var(--sub);white-space:nowrap}
 .vs b{color:var(--c);font-size:12.5px;min-width:6.5em;max-width:9em;overflow:hidden;text-overflow:ellipsis}.vs em{font:600 15px/1.2 var(--code);color:var(--ink);margin-left:auto}.vs .on{border-color:var(--c);color:var(--ink)}
@@ -110,13 +110,12 @@ svg.i{width:1.25em;height:1.25em;fill:currentColor;vertical-align:-.25em;flex:no
 .eyes{display:flex;gap:5px;width:100%}.eyes button{flex:1;min-height:48px;border-radius:8px;background:var(--raise);line-height:1.25}.eyes button:hover:not(:disabled){background:var(--hover)}.eyes button:disabled{opacity:.35}
 .wheel{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin:14px 0 8px}.wheel span{display:grid;place-items:center;height:40px;border-radius:6px;background:var(--raise);font:600 17px var(--code);color:var(--sub)}.wheel .on{background:var(--accent);color:#221602;transform:scale(1.12)}
 .hand{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}.hand article{display:flex;gap:10px;align-items:center;background:var(--raise);border-radius:9px;padding:9px 12px}.hand article>span{font-size:24px}.hand b{display:block;font-size:13.5px}.hand small{display:block;font-size:11.5px;color:var(--sub);line-height:1.45}
-.king{font-size:72px!important;line-height:1.1}.say.up{color:var(--good)}.say.dn{color:var(--bad)}
+.say.up{color:var(--good)}.say.dn{color:var(--bad)}
 .turn .notes{text-align:left;margin:10px 0 0}.slot{font-size:30px!important;min-height:44px}
 .act.pickd{opacity:1;background:var(--accent);color:#221602}.act.pickd .fx span{color:inherit}
 .seg{display:flex;gap:6px}.seg button{flex:1;min-width:0;min-height:52px;padding:6px 8px;border-radius:9px;background:var(--raise);border:1px solid transparent;line-height:1.35}
 .seg b{display:block;font-size:13.5px}.seg small{font-size:11px;color:var(--sub)}.seg button:hover{background:var(--hover)}.seg button[aria-pressed=true]{border-color:var(--accent);background:rgba(242,180,90,.18)}.seg button[aria-pressed=true] b{color:var(--accent)}
 .turn{padding:26px 22px 22px;text-align:center;border-top:5px solid var(--c)}.turn h2{font-size:25px;line-height:1.4;color:var(--c);text-wrap:balance}.turn p{color:#d3dde8}.turn small{color:var(--sub)}.turn .btn{margin-top:16px}
-.duel{display:flex;gap:10px}.duel>div{flex:1;border-top:4px solid var(--c);background:var(--raise);border-radius:8px;padding:8px 4px 0;min-width:0}.duel .dice{gap:16px}
 
 /* 出発案内板 */
 .filters{display:flex;gap:6px;overflow-x:auto;padding:9px 14px;flex:none;border-bottom:1px solid var(--line);scrollbar-width:none}
@@ -170,7 +169,7 @@ svg.i{width:1.25em;height:1.25em;fill:currentColor;vertical-align:-.25em;flex:no
 .track.long{display:grid;grid-template-columns:repeat(14,1fr);row-gap:13px}
 .sq{flex:1;min-width:0;height:25px;border-radius:4px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);display:grid;place-items:center;font-size:11.5px;font-weight:700;line-height:1;position:relative}
 .sq.event{background:rgba(242,180,90,.26);border-color:rgba(242,180,90,.6);color:#ffd79a}.sq.boost{background:rgba(110,190,235,.24);border-color:rgba(110,190,235,.6);color:#b5e2fb}.sq.heart{background:rgba(240,120,150,.24);border-color:rgba(240,120,150,.6);color:#ffbccc}.sq.coin{background:rgba(111,214,168,.22);border-color:rgba(111,214,168,.6);color:#b4f0d4}
-.sq.blue{background:rgba(111,214,168,.22);border-color:rgba(111,214,168,.6);color:#9ff0c9}.sq.red{background:rgba(255,120,100,.22);border-color:rgba(255,120,100,.6);color:#ffb3a6}.sq.card{background:rgba(190,150,250,.24);border-color:rgba(190,150,250,.65);color:#dcc6ff}
+.sq.photo{background:rgba(111,214,168,.22);border-color:rgba(111,214,168,.6);color:#9ff0c9}.sq.delay{background:rgba(255,120,100,.22);border-color:rgba(255,120,100,.6);color:#ffb3a6}.sq.card{background:rgba(190,150,250,.24);border-color:rgba(190,150,250,.65);color:#dcc6ff}
 .sq.goal{background:#ff7a4d;border-color:#ff7a4d;color:#260b02}
 .sq.past{opacity:.32}
 .sq.here{border-color:#fff;box-shadow:0 0 0 1px #fff;opacity:1}
@@ -266,6 +265,15 @@ svg.i{width:1.25em;height:1.25em;fill:currentColor;vertical-align:-.25em;flex:no
 .badges span{background:var(--raise);font-size:12px;font-weight:600;padding:3px 10px;border-radius:4px}
 .dist{font-size:12px;color:var(--sub);margin-top:10px}
 .souv{font-size:22px;line-height:1.4;letter-spacing:2px;margin:6px 0 12px}
+
+/* 思い出 */
+.fx .mem,.notes .mem,.say.mem{color:#ffd166}.g.mem{text-align:left;border:0}.g.mem:hover{background:var(--hover)}.g.mem b{color:#ffd166}.g.mem+.g{border-left:1px solid var(--line)}
+.say small{display:block;font-size:12px;font-weight:600;color:var(--sub)}
+.spots .act .t{line-height:1.4}.spots .act .t small{font-size:11px}.spots .act{min-height:54px;padding:6px 12px}.spots .act .fx{max-width:44%;gap:0 8px;font-size:12px;margin:0}.act.seen{opacity:.7}
+[data-a=go]{position:sticky;bottom:0;z-index:2;box-shadow:0 -10px 16px 6px rgba(10,20,33,.85)}
+.spots+.offer,.spots+.offer~.offer{margin-top:9px}
+.step em{font-style:normal;font-weight:500;float:right}.offer p{font-size:12.5px;margin:2px 0;color:var(--ink)}
+.cards small .got{color:#ffd166}.log.best{margin:8px 0 12px}
 
 @media (max-width:820px){
   :root{--gap:8px}

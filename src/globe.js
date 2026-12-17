@@ -7,7 +7,7 @@ import { ll2v, routePath, samplePath } from './geo.js';
 
 const V = a => new THREE.Vector3(...a);
 const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-const SQUARE_COLOR = { plain: '#ffffff', event: '#ffc93c', boost: '#5fe0ff', heart: '#ff7fa5', blue: '#7dff9a', red: '#ff6b5e', card: '#c79bff', goal: '#ff5a36', start: '#ffffff' };
+const SQUARE_COLOR = { plain: '#ffffff', event: '#ffc93c', boost: '#5fe0ff', heart: '#ff7fa5', photo: '#7dff9a', delay: '#ff6b5e', card: '#c79bff', goal: '#ff5a36', start: '#ffffff' };
 
 function glowTexture() {
   const c = Object.assign(document.createElement('canvas'), { width: 64, height: 64 }), g = c.getContext('2d');
@@ -90,7 +90,7 @@ export async function createGlobe(canvas, labelRoot) {
       m.size = cur ? .07 : id === status.pick ? .085 : dst ? .075 : tgt ? .038 : .019;
       m.pri = cur ? 4 : id === status.pick ? 5 : dst ? 3.5 : tgt ? 3 : vis ? 2 : 1;
       m.el.className = `label${cur ? ' cur' : ''}${vis ? ' vis' : ''}${tgt ? ' tgt' : ''}${dst ? ' dst' : ''}${id === status.pick ? ' pick' : ''}`;
-      const shop = status.shops?.[id]; m.el.style.boxShadow = shop ? `inset 0 -2px ${shop}` : ''; m.pri += shop ? .5 : 0;
+      
       m.w = 0;
     }
     ring.position.copy(markers[status.city].p).multiplyScalar(1.006); ring.lookAt(markers[status.city].p.clone().multiplyScalar(2));

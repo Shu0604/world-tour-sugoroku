@@ -178,12 +178,12 @@ export const findRoute = (a, b, mode) => FROM[a].find(r => r.mode === mode && (r
 // 便が少ない空港。次の便まで余計に待つ
 export const FEW = new Set(['easter', 'galapagos', 'paro', 'longyearbyen', 'yellowknife', 'antananarivo', 'palau', 'noumea', 'uluru', 'victoriafalls', 'seychelles', 'samarkand', 'tahiti', 'luangprabang', 'ushuaia', 'yakutsk', 'sal', 'bamako', 'windhoek', 'guam']);
 // 秘境ボーナス
-export const RARE = { antarctica: 2000, easter: 500, galapagos: 450, longyearbyen: 400, paro: 350, antananarivo: 350, yellowknife: 300, yakutsk: 300, palau: 250, uluru: 250, ushuaia: 250, victoriafalls: 250, tahiti: 250, seychelles: 250, sal: 250, windhoek: 250, noumea: 200, kilimanjaro: 200, kigali: 200, manaus: 200, bamako: 200 };
+export const RARE = { antarctica: 300, easter: 50, galapagos: 45, longyearbyen: 40, paro: 35, antananarivo: 35, yellowknife: 30, yakutsk: 30, palau: 25, uluru: 25, ushuaia: 25, victoriafalls: 25, tahiti: 25, seychelles: 25, sal: 25, windhoek: 25, noumea: 20, kilimanjaro: 20, kigali: 20, manaus: 20, bamako: 20 };
 // カジノのある街
 export const CASINO = new Set(['macau', 'lasvegas', 'singapore', 'nice', 'sydney', 'johannesburg', 'manila', 'lisbon', 'seoul', 'london', 'melbourne', 'saopaulo', 'buenosaires', 'cairo', 'berlin']);
 
 // テーマ旅。観光した(金のカード)数で段階的にボーナス
-export const THEME_BONUS = [250, 600, 1300];
+export const THEME_BONUS = [30, 70, 150];
 const T = (id, icon, name, cities) => ({ id, icon, name, steps: [2, 3, 5], cities: cities.split(' ') });
 export const THEMES = [
   T('wonder', '🏛️', '新・世界七不思議', 'beijing delhi amman rome cancun cusco rio'),
@@ -208,31 +208,39 @@ export function hopsTo(to) {
   for (const x of q) { if (x === 'antarctica' && x !== to) continue; for (const r of FROM[x]) { const y = r.a === x ? r.b : r.a; if (d[y] === undefined) { d[y] = d[x] + 1; q.push(y); } } }
   return hopCache[to] = d;
 }
-// カード。when: city=街で使う roll=サイコロのときに使う auto=持っているだけで働く。w: 出やすさ
+// 旅の持ち物。when: city=街で使う roll=サイコロのときに使う auto=持っているだけで働く。w: 見つかりやすさ
 export const CARDS = {
-  express: { icon: '🚄', name: '特急カード', text: 'サイコロを3個振れる', when: 'roll', w: 5 },
-  exact: { icon: '🎯', name: 'ぴったりカード', text: '1〜6の好きな目を出せる', when: 'roll', w: 5 },
-  charter: { icon: '🛩️', name: 'チャーターカード', text: '路線がなくても、7,000km以内の好きな街へ飛べる（60,000円）', when: 'city', w: 2.5 },
-  half: { icon: '🎫', name: '半額カード', text: '次の運賃が半額', when: 'city', w: 4 },
-  hold: { icon: '⛔', name: '足止めカード', text: '相手を1回休みにする', when: 'city', w: 3, versus: true },
-  steal: { icon: '🫳', name: 'いただきカード', text: '相手のカードを1枚もらう', when: 'city', w: 2.5, versus: true },
-  expel: { icon: '🍃', name: 'タヌキ払いカード', text: '散財ダヌキを追い払う。相手がいれば押しつける', when: 'city', w: 3 },
-  spa: { icon: '♨️', name: '温泉カード', text: '体力が全回復。番の行動には数えない', when: 'city', w: 4 },
-  lucky: { icon: '🧧', name: '福袋カード', text: '開けると2万〜50万円', when: 'city', w: 2.5 },
-  guard: { icon: '🧿', name: 'お守りカード', text: '5万円以上の損を1回だけ帳消し（賭けは対象外）', when: 'auto', w: 3 },
+  express: { icon: '🛂', name: '優先レーン券', text: '手続きが早く進み、サイコロを3個振れる', when: 'roll', w: 5 },
+  exact: { icon: '🗺️', name: '乗りつぎ案内', text: '1〜6の好きな目で進める', when: 'roll', w: 5 },
+  half: { icon: '🎫', name: '航空券クーポン', text: '次の運賃が半額', when: 'city', w: 4 },
+  spa: { icon: '💊', name: '常備薬', text: '体力+60。体調不良も治る', when: 'city', w: 4 },
+  charter: { icon: '🛩️', name: '小型機の相乗り券', text: '路線がなくても、7,000km以内の好きな街へ飛べる（60,000円）', when: 'city', w: 1.5 },
+  guard: { icon: '📄', name: '海外旅行保険', text: '盗難・病気・荷物の紛失で1万円以上かかったとき、1回だけ全額が戻る', when: 'auto', w: 1.5 },
 };
-export const MAX_CARDS = 5;
+export const MAX_CARDS = 5, INSURANCE = 25000;
+// 旅のスタイル。はじめに1つ選ぶ
 export const JOBS = {
-  photo: { icon: '📷', name: '写真家', text: '観光すると撮影料 +60,000円' },
-  trader: { icon: '💼', name: '商社マン', text: '店をいつでも2割引で買える' },
-  doctor: { icon: '🩺', name: '医者', text: '働いたときの給料が2倍' },
-  climber: { icon: '🧗', name: '登山家', text: '移動で減る体力が半分' },
+  photo: { icon: '📷', name: '写真好き', text: '観光の思い出が2割増し' },
   backpacker: { icon: '🎒', name: 'バックパッカー', text: '運賃がいつも2割引' },
-  gambler: { icon: '🃏', name: '勝負師', text: 'カジノで勝ちやすい。カードを4枚持って出発' },
+  climber: { icon: '🥾', name: '健脚', text: '移動と観光で減る体力が半分' },
+  busker: { icon: '🎸', name: '音楽好き', text: '路上ライブの投げ銭が2倍' },
+  gourmet: { icon: '🍽️', name: '食いしん坊', text: '初めての街で名物を味わい、思い出+8、体力+8' },
+  talker: { icon: '💬', name: '話し好き', text: '旅の出来事の思い出が3割増し' },
 };
-export const SHOPS = [{ name: '屋台', cost: 100000 }, { name: '専門店', cost: 200000 }, { name: '本店', cost: 400000 }];
+// 観光の3段階。費用は物価しだい
+export const SPOTS = [
+  { name: '街歩き', hours: 5, hp: 4, cost: 0, k: 10 },
+  { name: '名所', hours: 8, hp: 7, cost: 3000, k: 22 },
+  { name: '特別な体験', hours: 24, hp: 13, cost: 20000, k: 48 },
+];
+// 旅の資金かせぎ。n は1〜10の目
+export const GIGS = {
+  day: { icon: '🧹', name: '宿の手伝い', text: '1日働いて、決まった額', hours: 24, hp: 12, pay: () => 26000 },
+  live: { icon: '🎸', name: '路上ライブ', text: '投げ銭は、その日の目しだい', hours: 12, hp: 9, pay: n => n === 1 ? 0 : n === 10 ? 60000 : n * 3000 },
+  sell: { icon: '🧶', name: '手作り品の露店', text: '材料費8,000円。売れるかは運しだい', hours: 12, hp: 8, pay: n => n <= 4 ? -8000 : n <= 8 ? 24000 : 70000 },
+};
 export const LODGE = [
-  { name: '安宿', cost: 5000, hp: 35, note: '3割で眠れない' },
-  { name: 'ホテル', cost: 16000, hp: 60, note: 'しっかり回復' },
-  { name: '高級リゾート', cost: 60000, hp: 100, note: 'カードも1枚もらえる' },
+  { name: '相部屋の安宿', cost: 5000, hp: 35, note: '3割で眠れない。でも出会いがある' },
+  { name: 'ホテル', cost: 16000, hp: 65, note: 'しっかり回復' },
+  { name: 'あこがれの宿', cost: 60000, hp: 100, note: '宿そのものが旅の思い出になる', k: 35 },
 ];
