@@ -273,7 +273,7 @@ const WISHES = [
   ['👨‍🏫', '「授業で使う、本物の写真がほしい。子どもたちに見せたくてね」', '三十人分の感想文が、写真で送られてきた。'],
   ['🧑‍🍳', '「私の生まれた街だ。まだ変わらずにあるか、見てきてくれないか」', '「変わってないな」。電話の向こうで、長い沈黙があった。'],
 ];
-const kmOf = (a, b) => routePath({ a, b }, 'plane', a).km;
+export const kmOf = (a, b) => routePath({ a, b }, 'plane', a).km;
 /** 街に着いたとき、依頼と割引便を用意する */
 export function prepareCity(s, rnd) {
   s.offer = s.sale = null;
@@ -355,7 +355,8 @@ export function newDest(G, rnd, by) {
   const pool = [c => deep(c) && front(c), deep, c => c.mine >= 3 && front(c), c => c.mine >= 3, front, () => true].map(f => all.filter(f)).find(l => l.length) || [];
   if (!pool.length) { G.dest = null; return; }
   const c = pool[Math.floor(rnd() * pool.length)];
-  G.dest = { to: c.id, prize: 40000 + 30000 * c.mine, hops: c.mine, due: elapsed(me) + (c.mine * 5 + 5) * 24 };
+  // 賞金は直線距離で決め、期限は一定にする（乗りつぎの回数が金額や日数から分からないように）
+  G.dest = { to: c.id, prize: Math.round((50000 + kmOf(me.city, c.id) * 6) / 10000) * 10000, hops: c.mine, due: elapsed(me) + 22 * 24 };
 }
 /** 1ゲームを最後まで進める。全員の旅が終わると戻る */
 export async function run(G, io, rnd = Math.random) {
