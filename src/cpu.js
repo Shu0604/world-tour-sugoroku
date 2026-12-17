@@ -1,6 +1,6 @@
 // コンピューターの旅人。画面を持たないので、対戦相手にも自動検証にも使う
 import { CITY, FROM, RARE, THEMES, CASINO, CARDS, HOME, hopsTo } from './data.js';
-import { departures, daysLeft, spot, takeOffer, worth, gamble, canAct, canWork, useCard, buyInsurance, CHARTER, canBiz, canUp, bizFee, tireOf } from './game.js';
+import { departures, daysLeft, spot, takeOffer, worth, gamble, canAct, canWork, useCard, buyInsurance, CHARTER, purse, canBiz, canUp, bizFee, tireOf } from './game.js';
 import { routePath } from './geo.js';
 
 // sight: 観光への熱心さ  keep: 観光しても手元に残すお金  work: これより貧しければ働く  dest: 目的地をめざす強さ
@@ -54,6 +54,7 @@ export function cpuCity(s, G, L, rnd = Math.random, notes = []) {
       const fare = o.award ? 5000 : o.fare, adv = o.path.wind * dir;
       let x = d.goal ? 1e6 : 0;
       if (d.to === HOME && !d.goal) x -= 400;
+      if (fare > s.money) x -= (hurry ? 20 : 140) + (fare - s.money) / 1000; // 借金はなるべく避ける
       x -= fare / 1000 * (hurry ? .4 : L.fare) + o.total * L.hour; x += rnd() * L.noise;
       if (hurry) { x += adv * 2.4 + Math.min(60, hub); if (left - adv < 200) x += (now - hd[d.to]) * 90; }
       else {
