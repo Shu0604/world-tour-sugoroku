@@ -46,7 +46,7 @@ const io = G => {
   const L = s => LEVELS[s.cpu], nop = async () => {}, cnt = k => async () => { G.n[k]++; };
   return {
     save: nop, turn: async (G, s) => { G.low[s.i] = Math.min(G.low[s.i], s.money); }, finish: nop, depart: nop, dice: cnt('roll'), move: nop, square: cnt('square'), eventResult: nop, collapse: cnt('collapse'), cityResult: async (s, t) => { G.n[t]++; }, meet: cnt('meet'), grand: nop, fine: cnt('fine'), arrive: nop,
-    dest: async () => { G.n.dest++; if (!G.dest || G.dest.final) return; const act = G.players.filter(p => !p.result), m = Math.min(...act.map(p => hopsTo(G.dest.to)[p.city])); ok(m >= 2, '直行で行ける目的地 ' + G.dest.to); hist[G.dest.hops] = (hist[G.dest.hops] || 0) + 1; },
+    dest: async () => { G.n.dest++; if (!G.dest || G.dest.final) return; const act = G.players.filter(p => !p.result), m = Math.min(...act.map(p => hopsTo(G.dest.to)[p.city])); ok(m >= 1 && G.dest.to !== 'antarctica', '選べない目的地 ' + G.dest.to); hist[G.dest.hops] = (hist[G.dest.hops] || 0) + 1; },
     job: async (G, s, ids) => s.cpu ? cpuJob(ids, L(s)) : ids[0],
     askRoll: async (s, t) => s.cpu ? cpuRoll(s, t, L(s)) : {}, event: async (s, e) => { G.n.event++; if (e.big) G.n.big++; return s.cpu ? cpuEvent(s, e, L(s)) : Math.floor(Math.random() * e.choices.length); }, city: async s => s.cpu ? cpuCity(s, G, L(s)) : lazyCity(s, G),
   };
@@ -70,8 +70,8 @@ async function trial(label, players, days, N = 200) {
   const mid = a => a.sort((x, y) => x - y)[a.length >> 1];
   st.forEach((a, k) => { out(`  ${(LEVELS[players[k]] || LAZY).name}: 帰国${Math.round(a.goal / N * 100)}% 思い出(中央)${mid(a.sc)} 最高${a.sc.at(-1)} 残高(下位1割/中央/上位1割)${[.1, .5, .9].map((p, i) => Math.round(a.money.sort((x, y) => x - y)[Math.floor(N * p)] / 1e4)).join('/')}万円 途中の最低(中央)${Math.round(mid(a.low) / 1e4)}万 区間${(a.legs / N).toFixed(1)} 都市${(a.vis / N).toFixed(1)} 金${(a.gold / N).toFixed(1)} 残${(a.left / N).toFixed(0)}日 南極${a.ice}${players.length > 1 ? ` 勝率${Math.round(a.win / N * 100)}%` : ''} ${JSON.stringify(a.rank)}`); out('    ' + Object.entries(a.sum).map(([k, v]) => k + Math.round(v)).join(' ')); });
 }
-await trial('1人旅 100日 工夫なし', [0], 100); await trial('1人旅 60日 工夫なし', [0], 60);
-for (const d of [100, 60]) for (const k of [1, 2, 3]) await trial(`1人旅 ${d}日 ${LEVELS[k].name}`, [k], d);
-for (const d of [100, 60]) { await trial(`対戦 ${d}日 ふつう 対 ふつう`, [2, 2], d); await trial(`対戦 ${d}日 ふつう 対 つよい`, [2, 3], d); await trial(`対戦 ${d}日 ふつう 対 よわい`, [2, 1], d); await trial(`対戦 ${d}日 工夫なし 対 よわい`, [0, 1], d); }
+await trial('1人旅 100日 工夫なし', [0], 100); await trial('1人旅 50日 工夫なし', [0], 50);
+for (const d of [100, 50]) for (const k of [1, 2, 3]) await trial(`1人旅 ${d}日 ${LEVELS[k].name}`, [k], d);
+for (const d of [100, 50]) { await trial(`対戦 ${d}日 ふつう 対 ふつう`, [2, 2], d); await trial(`対戦 ${d}日 ふつう 対 つよい`, [2, 3], d); await trial(`対戦 ${d}日 ふつう 対 よわい`, [2, 1], d); await trial(`対戦 ${d}日 工夫なし 対 よわい`, [0, 1], d); }
 out('目的地までの最短の乗車回数 ' + JSON.stringify(hist));
 out(bad ? `失敗 ${bad}件` : 'データ検証OK');
