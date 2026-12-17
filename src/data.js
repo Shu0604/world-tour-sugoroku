@@ -25,11 +25,12 @@ export const ALLIANCES = { S: { name: 'スターアライアンス', tiny: '★'
 
 // hp: 1時間あたりの体力消費
 export const MODES = {
-  plane: { name: '飛行機', hp: 1.5, color: '#ffe08a' },
+  plane: { name: '飛行機', hp: .8, roll: 2, color: '#ffe08a' },
   rail: { name: '鉄道', hp: .8, color: '#9df0a8' },
   bus: { name: 'バス', hp: 1.2, color: '#ffb27a' },
   ship: { name: '船', hp: .08, color: '#7fd8ff' },
 };
+// hp: 1時間ごとに減る体力  roll: サイコロを振ると減る体力。1回目は2、2回目は4、3回目は6と、だんだん重くなる
 /** 1マスが何時間ぶんか。飛行機はいつも1時間。長い陸路と船は、まとめて進む */
 export const perSquare = (mode, h) => mode === 'plane' ? 1 : mode === 'ship' ? (h <= 24 ? 3 : h <= 80 ? 8 : h <= 170 ? 24 : 36) : h <= 12 ? 1 : h <= 36 ? 3 : 8;
 

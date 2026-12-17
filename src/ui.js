@@ -1,8 +1,8 @@
 // 画面表示と入力。game.js の進行役 (io) を実装する。
 import { CITIES, CITY, MODES, REGIONS, AIRLINES, ALLIANCES, RARE, THEMES, THEME_BONUS, CONTINENTS, CASINO, HOME, CARDS, MAX_CARDS, INSURANCE, JOBS, LODGE, GIGS } from './data.js';
 import { EVENTS } from './events.js';
-import { departures, kmOf, lap, preview, worth, restCost, spot, spotsOf, gigPay, actsLeft, canAct, canWork, poorLine, score, winner, daysLeft, elapsed, localTime, utcNow, START_UTC, takeOffer, isElite, themeProgress, continentsOf, START, FOOD, FINE, MAX_ACTS, CITY_K, LAP_K, DEST_K, QUEST_K, REST, TAX, MAX_QUESTS, gamble, BETS, MAX_PLAYS, useCard, buyInsurance, TIRED, finalDays } from './game.js';
-import { LEVELS, cpuCity, cpuEvent, cpuRoll, cpuPick, cpuJob } from './cpu.js';
+import { departures, kmOf, lap, preview, worth, restCost, spot, spotsOf, gigPay, actsLeft, canAct, canWork, poorLine, score, winner, daysLeft, elapsed, localTime, utcNow, START_UTC, takeOffer, isElite, themeProgress, continentsOf, START, FOOD, FINE, MAX_ACTS, CITY_K, LAP_K, DEST_K, QUEST_K, REST, canBiz, bizFee, tireOf, TAX, MAX_QUESTS, gamble, BETS, MAX_PLAYS, useCard, buyInsurance, TIRED, finalDays } from './game.js';
+import { LEVELS, cpuCity, cpuEvent, cpuRoll, cpuJob } from './cpu.js';
 import { paintScene } from './scene.js';
 
 const $ = id => document.getElementById(id);
@@ -124,8 +124,8 @@ export function createUI(globe, audio) {
       <h3>🌟 思い出の増やし方</h3><ul><li><b>観光</b>：どの街にも、街歩き・名所・特別な体験の3つがある。手間とお金がかかるものほど心に残る。</li><li><b>出来事</b>：うれしい出会いも、つらいトラブルも、あとで旅の話になる。</li><li><b>たのまれごと</b>：手紙を届けたり、代わりに名所を見てきたり。果たすと思い出+${QUEST_K}とお礼。</li><li><b>訪れた街</b>は1つ+${CITY_K}。大陸、秘境、テーマ旅でも増える。<b>世界一周</b>の達成は+${LAP_K}。</li></ul>
       <h3>🎯 目的地</h3><ul><li>直行では行けない、乗りつぎの必要な所が選ばれる。何回乗りつぐか、どの街を通るかは表示されない。地球儀の位置と各地の路線を手がかりに、自分で道すじを見つけよう。</li><li>2人のときは、先に着いた人が賞金と思い出+${DEST_K}。間に合わなかった人は違約金${yen(FINE)}。1人旅では、期限に遅れると違約金がかかり、賞金は半分になる。</li><li>残り${G ? finalDays(G) : 20}日を切ると、最後の目的地が${CITY[HOME].name}になる。東か西へ回り続け、「一周」を100%にして着けば世界一周達成。</li></ul>
       <h3>💴 やりくり</h3><ul><li>食費や宿代などで1日${yen(FOOD)}かかる。</li><li>足りなくなったら、手伝い仕事・路上ライブ・露店でかせぐ。カジノのある街では、運だめしもできる。</li><li>6万円（帰国のときは15万円）より少なければ、回数に関係なく続けて働ける。</li></ul>
-      <h3>🤒 体力とトラブル</h3><ul><li>移動や観光で体力が減る。${TIRED}を切るか、体調を崩すと、サイコロを1個しか振れず、進む目を選べない。体調不良のあいだは観光の思い出も減る。宿や常備薬で治そう。</li><li>体力が0になると入院し、3日と4万円を失う。</li><li>海外旅行保険（${yen(INSURANCE)}）に入っておくと、盗難・病気・紛失で1万円以上かかったとき、1回だけ全額が戻る。</li></ul>
-      <h3>マスとサイコロ</h3><ul><li>飛行1時間が1マス。◎は車窓の一枚（思い出+5）、⏱は遅れ、★は持ち物、！は出来事（1回の移動で1度だけ）、»は2マス進む、♥は体力+10。</li><li>サイコロは2個振り、<b>どちらの目で進むかを選ぶ</b>。景色や持ち物をねらうか、遅れを避けるか、早く着くか。「定刻まで」の回数を超えると遅れ、早く着けば体力が回復する。</li></ul>
+      <h3>🤒 体力とトラブル</h3><ul><li>移動や観光で体力が減る。${TIRED}を切るか、体調を崩すと、進むマスが1つ減る。体調不良のあいだは観光の思い出も減る。宿や常備薬で治そう。</li><li>体力が0になると入院し、3日と4万円を失う。</li><li>海外旅行保険（${yen(INSURANCE)}）に入っておくと、盗難・病気・紛失で1万円以上かかったとき、1回だけ全額が戻る。</li></ul>
+      <h3>マスとサイコロ</h3><ul><li>飛行1時間が1マス。◎は車窓の一枚（思い出+5）、⏱は遅れ、★は持ち物、！は出来事（1回の移動で1度だけ）、»は2マス進む、♥は体力+10。</li><li>「定刻まで」の回数を超えると遅れ、早く着けば体力が回復する。</li><li>飛行機は、<b>サイコロを振るたびに体力が減り、回を重ねるほど重くなる</b>（−2、−4、−6…）。長い便ほど疲れる。</li><li><b>ビジネスクラス</b>：便を選ぶときに追加料金で変更できる。サイコロを2個振れて、疲れは半分、時差ぼけもない。長距離便で役に立つ。格安航空と小型機にはない。</li></ul>
       <h3>マイル</h3><ul><li>大手の航空会社に乗ると、連合ごとにマイルがたまる。4,000〜18,000マイルで、税金${yen(TAX)}だけの特典航空券に替えられる。</li><li>格安航空（LCC）は安いが疲れやすく、マイルはたまらない。</li></ul>
       <h3>南極へ</h3><ul><li>ウシュアイアから探検船が出る。往復こみ50万円、上陸探検を入れて約10日。着くと思い出+${RARE.antarctica}、上陸探検で+150。</li></ul>
       <h3>地球儀</h3><ul><li>ドラッグで回転、ホイールやピンチで拡大。光る街を押しても行き先を選べる。太陽の向きは、ゲーム内の日時に合わせて動く。</li></ul>
@@ -231,7 +231,7 @@ export function createUI(globe, audio) {
   let filter = { r: 'all', sort: 'near' };
   function board(s, deps, first) {
     return new Promise(res => {
-      let sel = null, openTo = null;
+      let sel = null, openTo = null, biz = false;
       const has = { new: deps.some(d => d.isNew), ground: deps.some(d => d.options.some(o => o.mode !== 'plane')), award: deps.some(d => d.options.some(o => o.award)), target: deps.some(d => RARE[d.to] || themeOf(d.to).length || s.quests.some(q => q.to === d.to) || d.to === G.dest?.to) };
       const D = G.dest, far = d => D?.final ? -Math.abs(s.wind + d.wind) + (d.to === HOME && !d.goal ? 999 : 0) : d.km;
       const regs = Object.keys(REGIONS).filter(r => deps.some(d => CITY[d.to].region === r));
@@ -243,7 +243,7 @@ export function createUI(globe, audio) {
         <div class="foot"><button class="btn sub" data-back>戻る</button><button class="btn" data-go disabled>便を選ぶ</button></div>`);
       const go = panel.querySelector('[data-go]'), list = panel.querySelector('.board'), sort = panel.querySelector('select'); if (filter.sort === 'km' && !D?.final) filter.sort = 'near'; sort.value = filter.sort;
       const pass = d => ({ all: true, new: d.isNew, target: d.goal || d.to === G.dest?.to || RARE[d.to] || themeOf(d.to).length || s.quests.some(q => q.to === d.to), ground: d.options.some(o => o.mode !== 'plane'), award: d.options.some(o => o.award) })[filter.r] ?? CITY[d.to].region === filter.r;
-      const optHTML = (d, i) => `<div class="opts">${d.options.map((o, j) => `<div class="opt${o.ok ? '' : ' no'}" data-i="${i}" data-j="${j}"><button data-pick ${o.ok ? '' : 'disabled'}>${tile(o)}<span class="nm"><b>${o.name}</b><small>${o.mode === 'plane' ? `${o.lcc ? '<em class="lcc">LCC</em>' : ''}${o.al !== '-' ? `<em style="--c:${ALLIANCES[o.al].color}">${ALLIANCES[o.al].short}</em>${o.miles.toLocaleString()}マイル` : o.lcc ? '' : o.charter ? '相乗り便' : '独立系'}` : MODES[o.mode].name}</small></span><span class="pr"><b>${o.fare ? yen(o.fare) : '往路に込み'}</b>${o.sale ? `<s>${yen(o.full)}</s>` : ''}</span><span class="tm">${{ plane: '飛行', ship: '航海' }[o.mode] || '乗車'} ${dur(o.ride)}<i>＋出発まで ${dur(o.wait)}${o.few ? '（便が少ない）' : ''}</i> <b class="sqn">${o.n}マス</b></span></button>${o.award ? `<button class="aw" data-award>特典航空券に替える　${o.need.toLocaleString()}マイル＋${yen(TAX)}<small>（残高 ${s.miles[o.al].toLocaleString()}）</small></button>` : o.al && o.al !== '-' ? `<p class="awn">特典まで あと${Math.max(0, o.need - s.miles[o.al]).toLocaleString()}マイル（必要 ${o.need.toLocaleString()}）</p>` : ''}</div>`).join('')}</div>`;
+      const optHTML = (d, i) => `<div class="opts">${d.options.map((o, j) => `<div class="opt${o.ok ? '' : ' no'}" data-i="${i}" data-j="${j}"><button data-pick ${o.ok ? '' : 'disabled'}>${tile(o)}<span class="nm"><b>${o.name}</b><small>${o.mode === 'plane' ? `${o.lcc ? '<em class="lcc">LCC</em>' : ''}${o.al !== '-' ? `<em style="--c:${ALLIANCES[o.al].color}">${ALLIANCES[o.al].short}</em>${o.miles.toLocaleString()}マイル` : o.lcc ? '' : o.charter ? '相乗り便' : '独立系'}` : MODES[o.mode].name}</small></span><span class="pr"><b>${o.fare ? yen(o.fare) : '往路に込み'}</b>${o.sale ? `<s>${yen(o.full)}</s>` : ''}</span><span class="tm">${{ plane: '飛行', ship: '航海' }[o.mode] || '乗車'} ${dur(o.ride)}<i>＋出発まで ${dur(o.wait)}${o.few ? '（便が少ない）' : ''}</i> <b class="sqn">${o.n}マス</b> <i class="nw">体力 約−${tireOf(s, o)}</i></span></button>${canBiz(o) ? `<button class="aw bz" data-biz aria-pressed="false" ${o.ok && o.fare + bizFee(s, o) < s.money || o.award && TAX * s.fx + bizFee(s, o) < s.money ? '' : 'disabled'}>ビジネスクラスに変更　＋${yen(bizFee(s, o))}<small>サイコロ2個　体力 約−${tireOf(s, o)} → 約−${tireOf(s, o, true)}</small></button>` : ''}${o.award ? `<button class="aw" data-award>特典航空券に替える　${o.need.toLocaleString()}マイル＋${yen(TAX)}<small>（残高 ${s.miles[o.al].toLocaleString()}）</small></button>` : o.al && o.al !== '-' ? `<p class="awn">特典まで あと${Math.max(0, o.need - s.miles[o.al]).toLocaleString()}マイル（必要 ${o.need.toLocaleString()}）</p>` : ''}</div>`).join('')}</div>`;
       const draw = () => {
         const L = deps.map((d, i) => [d, i]).filter(([d]) => pass(d)).sort(([a], [b]) => b.goal - a.goal || (b.to === G.dest?.to) - (a.to === G.dest?.to) || ({ near: far(a) - far(b), km: a.km - b.km, min: a.min - b.min, fast: a.fast - b.fast, far: b.km - a.km })[filter.sort]);
         panel.querySelectorAll('[data-f]').forEach(b => b.setAttribute('aria-pressed', b.dataset.f === filter.r));
@@ -253,18 +253,21 @@ export function createUI(globe, audio) {
         }).join('') || '<p class="none">当てはまる街がない</p>';
         list.querySelectorAll('[data-to]').forEach(b => b.onclick = () => { audio.init(); audio.play('click'); openCity(+b.dataset.to === openTo ? null : +b.dataset.to); });
         list.querySelectorAll('[data-pick],[data-award]').forEach(b => b.onclick = () => { audio.play('click'); const e = b.parentElement; choose(+e.dataset.i, +e.dataset.j, 'award' in b.dataset); });
+        list.querySelectorAll('[data-biz]').forEach(b => b.onclick = () => { audio.play('click'); const e = b.parentElement, i = +e.dataset.i, j = +e.dataset.j, o = deps[i].options[j], same = sel && sel.opt === o; biz = !(same && biz); choose(i, j, same ? sel.award : !o.ok || o.fare + bizFee(s, o) >= s.money, true); });
       };
       const openCity = (i, scroll) => {
-        openTo = i; sel = null; go.disabled = true; go.textContent = '便を選ぶ';
+        openTo = i; sel = null; biz = false; go.disabled = true; go.textContent = '便を選ぶ';
         if (i !== null) { const d = deps[i]; globe.showRoute(d.options[0].path, d.options[0].mode, d.options[0].n); globe.pickCity(d.to); globe.focusRoute(d.options[0].path); }
         draw(); if (i === null) return;
         const j = deps[i].options.findIndex(o => o.ok); if (deps[i].options.length === 1 && j === 0) choose(i, 0);
         list.querySelector('.flight.on')?.scrollIntoView({ block: scroll ? 'start' : 'nearest', behavior: 'smooth' });
       };
-      const choose = (i, j, award) => {
-        const d = deps[i], o = d.options[j]; sel = { type: 'depart', dep: d, opt: o, award: !!award };
-        list.querySelectorAll('.opt').forEach(e => { e.classList.toggle('on', +e.dataset.j === j && !award); e.classList.toggle('onaw', +e.dataset.j === j && !!award); });
-        go.disabled = false; go.innerHTML = `${ICON[o.mode]}${CITY[d.to].name}へ出発<small>${dur(o.total)}後に到着</small>`; globe.showRoute(o.path, o.mode, o.n);
+      const choose = (i, j, award, keep) => {
+        const d = deps[i], o = d.options[j], cost = award ? TAX * s.fx : o.fare;
+        if (!keep && sel?.opt !== o || !canBiz(o) || cost + bizFee(s, o) >= s.money) biz = false;
+        sel = { type: 'depart', dep: d, opt: o, award: !!award, biz };
+        list.querySelectorAll('.opt').forEach(e => { e.classList.toggle('on', +e.dataset.j === j && !award); e.classList.toggle('onaw', +e.dataset.j === j && !!award); e.querySelector('[data-biz]')?.setAttribute('aria-pressed', +e.dataset.j === j && biz); });
+        go.disabled = false; go.innerHTML = `${ICON[o.mode]}${CITY[d.to].name}へ出発<small>${biz ? `ビジネス　計${yen(cost + bizFee(s, o))}` : `${dur(o.total)}後に到着`}</small>`; globe.showRoute(o.path, o.mode, o.n);
       };
       const done = v => { globe.onPick = null; res(v); };
       on('[data-f]', b => { filter.r = b.dataset.f; openTo = null; sel = null; go.disabled = true; go.textContent = '便を選ぶ'; draw(); list.scrollTop = 0; });
@@ -281,12 +284,11 @@ export function createUI(globe, audio) {
   const FACE = { 1: '', 6: 'rotateY(180deg)', 2: 'rotateX(90deg)', 5: 'rotateX(-90deg)', 3: 'rotateY(90deg)', 4: 'rotateY(-90deg)' };
   const SHOWF = { 1: [0, 0], 6: [0, 180], 2: [-90, 0], 5: [90, 0], 3: [0, -90], 4: [0, 90] };
   const half = () => innerWidth <= 820 ? 22 : 26;
-  const LAND = { event: '! 何かが起こる', boost: '» さらに2マス進む', heart: '♥ 体力+10', photo: '◎ 景色 思い出+5', delay: '⏱ 遅れる', card: '★ 持ち物が手に入る', goal: '到着！', plain: '何もない' };
   const die = x => `<div class="die${x ? ' x' : ''}">${[1, 2, 3, 4, 5, 6].map(n => `<div class="face f${n}" style="transform:${FACE[n]} translateZ(${half()}px)">${PIPS[n].map(p => `<i style="grid-area:${Math.ceil(p / 3)}/${(p - 1) % 3 + 1}"></i>`).join('')}</div>`).join('')}</div>`;
   const track = t => `<div class="track${t.n > 14 ? ' long' : ''}">${t.squares.map((k, i) => `<div class="sq ${k}${i < t.pos ? ' past' : ''}${i === t.pos ? ' here' : ''}">${MARK[k]}</div>`).join('')}</div>`;
   const flightNo = t => `${t.code}${100 + (t.from.charCodeAt(0) * 7 + t.to.charCodeAt(1) * 13 + t.km) % 800}`;
   // 搭乗券ふうの見出し
-  const pass = (s, t) => `<div class="bp" style="--c:${t.code ? AIRLINES[t.code].color : '#2d4257'}"><div class="strip">${t.code ? `<b>${t.code}</b>` : ICON[t.mode]}<span>${t.name}</span><em>${t.award ? '特典航空券' : { plane: '搭乗券', rail: '乗車券', bus: '乗車券', ship: '乗船券' }[t.mode]}</em></div>
+  const pass = (s, t) => `<div class="bp" style="--c:${t.code ? AIRLINES[t.code].color : '#2d4257'}"><div class="strip">${t.code ? `<b>${t.code}</b>` : ICON[t.mode]}<span>${t.name}</span><em>${t.biz ? 'ビジネスクラス' : t.award ? '特典航空券' : { plane: '搭乗券', rail: '乗車券', bus: '乗車券', ship: '乗船券' }[t.mode]}</em></div>
     <div class="leg"><div><span class="iata">${CITY[t.from].code}</span><small>${CITY[t.from].name}</small></div><div class="mid">${ICON[t.mode]}<small>${dur(t.ride)}</small></div><div><span class="iata">${CITY[t.to].code}</span><small>${CITY[t.to].name}</small></div></div>
     <dl><div><dt>便名</dt><dd>${t.code ? flightNo(t) : MODES[t.mode].name}</dd></div><div><dt>距離</dt><dd>${t.km.toLocaleString()}km</dd></div><div><dt>1マス</dt><dd>${t.per}時間</dd></div><div><dt>定刻まで</dt><dd>${t.rolls < t.par ? `あと${t.par - t.rolls}投` : '遅れ発生中'}</dd></div></dl></div>`;
   function travelPanel(s, t, body, anim) { show(`${pass(s, t)}<div class="pad tr">${track(t)}${body}</div>`, anim); }
@@ -341,7 +343,7 @@ export function createUI(globe, audio) {
     },
     async askRoll(s, t, tired) {
       const left = t.n - t.pos, has = k => s.cards.includes(k);
-      const draw = () => travelPanel(s, t, `<div class="dice">${die()}${tired ? '' : die(1)}</div>${s.cpu ? '<div class="rolls"><div class="say">サイコロを振る</div></div>' : `<div class="rolls"><button class="btn" data-n="1">サイコロを振る<small>${tired ? '疲れていて、1個しか振れない' : '2個振って、進む目を選ぶ'}</small></button></div>${has('express') || has('exact') ? `<div class="use">${has('express') ? '<button data-use="express">🛂 優先レーン券<small>3個の合計</small></button>' : ''}${has('exact') ? '<button data-use="exact">🗺️ 乗りつぎ案内<small>目を選ぶ</small></button>' : ''}</div>` : ''}`}
+      const draw = () => travelPanel(s, t, `<div class="dice">${die()}${t.biz ? die(1) : ''}</div>${s.cpu ? '<div class="rolls"><div class="say">サイコロを振る</div></div>' : `<div class="rolls"><button class="btn" data-n="1">サイコロを振る<small>${t.biz ? 'ビジネスクラス 2〜12' : '1〜6'}マス${tired ? '（不調で−1）' : ''}${t.rollHp ? `　体力−${Math.round(t.rollHp)}` : ''}</small></button></div>${has('express') || has('exact') ? `<div class="use">${has('express') ? '<button data-use="express">🛂 優先レーン券<small>3個の合計</small></button>' : ''}${has('exact') ? '<button data-use="exact">🗺️ 乗りつぎ案内<small>目を選ぶ</small></button>' : ''}</div>` : ''}`}
         <div class="legend"><span>到着まで${left}マス</span><span>◎ 景色</span><span>⏱ 遅れ</span><span>★ 持ち物</span><span>! 出来事</span><span>» 2マス進む</span><span>♥ 体力</span></div>`, false);
       draw(); let ask;
       if (s.cpu) { await wait(200); ask = cpuRoll(s, t, LEVELS[s.cpu]); }
@@ -355,28 +357,19 @@ export function createUI(globe, audio) {
           if (v.dataset.n) ask = { n: +v.dataset.n }; else if (+v.dataset.v) ask = { card: 'exact', pick: +v.dataset.v }; else draw();
         }
       }
-      const n = ask.card === 'express' ? 3 : ask.card || tired ? 1 : 2;
+      const n = ask.card === 'express' ? 3 : ask.card || !t.biz ? 1 : 2;
       panel.querySelector('.dice').innerHTML = Array.from({ length: n }, (_, i) => die(i === 1)).join('');
       return ask;
     },
-    async dice(s, t, dice, use) {
+    async dice(s, t, dice, go) {
       panel.querySelectorAll('.rolls .btn,.use button').forEach(b => b.disabled = true); audio.play('dice');
       const els = panel.querySelectorAll('.die'); void els[0].offsetWidth;
       dice.forEach((n, i) => { const [x, y] = SHOWF[n]; els[i].style.transform = `perspective(700px) rotateX(${x + 720 + 360 * (i % 2)}deg) rotateY(${y - 720}deg)`; });
       await wait(900);
-      const sum = dice.reduce((a, b) => a + b), [a, b] = dice, left = t.n - t.pos; panel.querySelector('.use')?.remove();
-      panel.querySelector('.rolls').innerHTML = `<div class="say">${dice.length === 2 && a !== b ? Math.min(a, b) < left ? 'どちらの目で進む？' : 'どちらの目でも到着！' : `${dice.length === 2 ? a : sum}マス進む`}</div>`;
+      panel.querySelector('.use')?.remove();
+      const sum = dice.reduce((a, b) => a + b), off = t.rollHp ? Math.round(t.rollHp) : 0;
+      panel.querySelector('.rolls').innerHTML = `<div class="say">${go}マス進む${go < sum ? '（疲れで−1）' : ''}${off ? `<small>体力−${off}</small>` : ''}</div>`;
       drawHud(s); await wait(150);
-    },
-    async pick(s, t, dice) {
-      const sq = panel.querySelectorAll('.sq'), box = panel.querySelector('.rolls');
-      dice.forEach((n, i) => sq[Math.min(t.n, t.pos + n)]?.classList.add(i ? 'optb' : 'opta'));
-      if (!s.cpu) { box.innerHTML = dice.map((n, i) => { const at = t.pos + n, k = at >= t.n ? 'goal' : t.squares[at]; return `<button class="btn ${i ? '' : 'wht'}" data-d="${i}">${n}マス進む<small>${LAND[k]}</small></button>`; }).join(''); }
-      let i;
-      if (s.cpu) { i = cpuPick(s, t, dice, LEVELS[s.cpu]); await wait(500); } else { box.querySelector('[data-d]').focus({ preventScroll: true, focusVisible: false }); i = +(await new Promise(res => on('[data-d]', res))).dataset.d; }
-      panel.querySelectorAll('.die')[1 - i]?.classList.add('off'); sq.forEach(e => e.classList.remove('opta', 'optb'));
-      box.innerHTML = `<div class="say">${dice[i]}マス進む</div>`; await wait(150);
-      return i;
     },
     async move(s, t, a, b) {
       if (!panel.querySelector('.track')) travelPanel(s, t, `<div class="say">${b > a ? `${b - a}マス進む！` : `${a - b}マス戻る……`}</div>`, false);

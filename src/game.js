@@ -73,6 +73,14 @@ export function flightHours(a, b, km, wind, code) {
 }
 export const mileNeed = km => km < 2500 ? 4000 : km < 5500 ? 8000 : km < 9500 ? 13000 : 18000;
 
+/** ビジネスクラスへの変更料金。長距離ほど1時間あたりが安い。格安航空と小型機にはない */
+export const canBiz = o => o.mode === 'plane' && !o.lcc && !o.charter;
+export const bizFee = (s, o) => r100((5000 + 800 * o.ride) * s.fx);
+/** 乗っているあいだの疲れやすさ。ビジネスクラスは半分 */
+const tiring = (s, o, biz) => (o.lcc ? 1.35 : 1) * (biz ? .5 : 1) * (o.al && isElite(s, o.al) ? .6 : 1) * (s.job === 'climber' ? .5 : 1);
+/** 到着までに減る体力の目安 */
+export const tireOf = (s, o, biz) => { const k = o.n / (biz ? 7 : 3.5) + .5; return Math.round((o.ride * MODES[o.mode].hp + (MODES[o.mode].roll || 0) * k * (k + 1) / 2) * tiring(s, o, biz)); };
+
 const depCache = new WeakMap();
 /** 現在地から出る便の一覧。行き先ごとに options をまとめる */
 export function departures(s) {
@@ -190,18 +198,19 @@ async function runEvent(s, io, where, rnd, ctx = {}) {
 }
 const pass = (s, h, food = true) => { s.hours -= h; if (food) s.money -= Math.round(FOOD * h / 24 * s.fx / 10) * 10; };
 
-async function travel(s, dep, opt, award, io, rnd) {
+async function travel(s, dep, opt, award, biz, io, rnd) {
+  biz = !!biz && canBiz(opt);
   const M = MODES[opt.mode], from = s.city, ship = opt.mode === 'ship';
-  const t = { from, to: dep.to, mode: opt.mode, n: opt.n, per: opt.per, km: opt.km, pos: 0, path: opt.path, goal: dep.goal, squares: makeSquares(opt.n, rnd), name: opt.name, code: opt.code, color: opt.color, lcc: opt.lcc, par: opt.par, ride: opt.ride, rolls: 0, late: 0, award };
+  const t = { from, to: dep.to, mode: opt.mode, n: opt.n, per: opt.per, km: opt.km, pos: 0, path: opt.path, goal: dep.goal, squares: makeSquares(opt.n, rnd), name: opt.name, code: opt.code, color: opt.color, lcc: opt.lcc, par: opt.par, ride: opt.ride, rolls: 0, late: 0, award, biz };
   const where = [opt.mode, ...(opt.mode === 'rail' || opt.mode === 'bus' ? ['land'] : [])];
-  const fare = award ? r100(TAX * s.fx) : opt.fare;
+  const fare = (award ? r100(TAX * s.fx) : opt.fare) + (biz ? bizFee(s, opt) : 0);
   s.money -= fare; s.half = s.charter = false;
   if (award) s.miles[opt.al] -= opt.need;
-  note(s, '🎫', `${CITY[from].name}から${CITY[dep.to].name}へ、${opt.name}で出発${award ? '（特典航空券）' : ''}`, { m: -fare });
+  note(s, '🎫', `${CITY[from].name}から${CITY[dep.to].name}へ、${opt.name}で出発${award ? '（特典航空券）' : ''}${biz ? '（ビジネスクラス）' : ''}`, { m: -fare });
   pass(s, opt.wait);
   await io.depart(s, t);
   if (failed(s)) return failed(s);
-  const elite = opt.al && isElite(s, opt.al), hpRate = M.hp * (opt.lcc ? 1.35 : 1) * (elite ? .6 : 1) * (s.job === 'climber' ? .5 : 1);
+  const elite = opt.al && isElite(s, opt.al), rate = tiring(s, opt, biz), hpRate = M.hp * rate;
   let far = 0, acted = false;
   const step = async k => {
     const prev = t.pos; t.pos = Math.max(0, Math.min(t.n, t.pos + k));
@@ -209,14 +218,15 @@ async function travel(s, dep, opt, award, io, rnd) {
     if (t.pos !== prev) await io.move(s, t, prev, t.pos);
   };
   while (t.pos < t.n) {
-    const tired = s.hp < TIRED || s.ill, ask = await io.askRoll(s, t, tired), use = ask.card && s.cards.includes(ask.card) ? ask.card : null, n = use === 'express' ? 3 : tired ? 1 : 2, dice = use === 'exact' ? [ask.pick] : Array.from({ length: n }, () => 1 + Math.floor(rnd() * 6));
+    t.rollHp = (M.roll || 0) * (t.rolls + 1) * rate; // 長く乗るほど、1回ごとの疲れが重くなる
+    const tired = s.hp < TIRED || s.ill, ask = await io.askRoll(s, t, tired), use = ask.card && s.cards.includes(ask.card) ? ask.card : null, n = use === 'express' ? 3 : biz ? 2 : 1, dice = use === 'exact' ? [ask.pick] : Array.from({ length: n }, () => 1 + Math.floor(rnd() * 6));
     if (use) dropCard(s, use);
     t.rolls++;
     if (t.rolls > t.par) { const h = t.per * 2; t.late += h; pass(s, h, !ship); } // 予定の投数を超えると遅れる
-    await io.dice(s, t, dice, use);
-    // ふつうは2個振って、どちらの目で進むかを選ぶ。疲れていると1個しか振れない
-    const choose = dice.length === 2 && dice[0] !== dice[1] && Math.min(...dice) < t.n - t.pos, go = choose ? await io.pick(s, t, dice) : 0;
-    await step(dice.length === 2 ? dice[go] ?? dice[0] : dice.reduce((a, b) => a + b));
+    s.hp = Math.max(0, r1(s.hp - t.rollHp)); // 飛行機は、振るたびに疲れる
+    const go = Math.max(1, dice.reduce((a, b) => a + b) - (tired && use !== 'exact')); // 疲れていると1マス少ない
+    await io.dice(s, t, dice, go);
+    await step(go);
     s.hp = Math.round(s.hp);
     if (failed(s)) return failed(s);
     if (t.pos >= t.n) break;
@@ -245,7 +255,7 @@ async function travel(s, dep, opt, award, io, rnd) {
   }
   if (opt.code && !s.air.includes(opt.code)) { s.air.push(opt.code); t.newAir = true; }
   const gap = Math.abs(CITY[from].tz - CITY[dep.to].tz), jet = Math.min(gap, 24 - gap);
-  if (opt.mode === 'plane' && jet >= 5) { t.jet = jet; s.hp = Math.max(1, s.hp - (elite ? 3 : 6)); }
+  if (opt.mode === 'plane' && jet >= 5 && !biz) { t.jet = jet; s.hp = Math.max(1, s.hp - (elite ? 3 : 6)); }
   t.dateline = Math.abs(CITY[from].lon - CITY[dep.to].lon) > 180;
   s.city = dep.to; s.did = {};
   s.wind += opt.path.wind; s.stats[opt.mode] += opt.km; s.stats.longest = Math.max(s.stats.longest, opt.km);
@@ -396,7 +406,7 @@ async function playTurn(G, s, io, rnd) {
   while (true) {
     const act = await io.city(s, G);
     if (act.type === 'depart') {
-      const bad = await travel(s, act.dep, act.opt, act.award, io, rnd);
+      const bad = await travel(s, act.dep, act.opt, act.award, act.biz, io, rnd);
       if (bad) return over(bad);
       // ゴール判定は期限ぴったりの到着も認める
       if (s.city === HOME && G.dest?.final && lapped(s) && s.hours >= 0) { note(s, '🏁', `世界一周を達成し、${CITY[HOME].name}に帰ってきた！`); return { type: 'goal' }; }

@@ -1,6 +1,6 @@
 // コンピューターの旅人。画面を持たないので、対戦相手にも自動検証にも使う
 import { CITY, FROM, RARE, THEMES, CASINO, CARDS, HOME, hopsTo } from './data.js';
-import { departures, daysLeft, spot, takeOffer, worth, gamble, canAct, canWork, useCard, buyInsurance, CHARTER } from './game.js';
+import { departures, daysLeft, spot, takeOffer, worth, gamble, canAct, canWork, useCard, buyInsurance, CHARTER, canBiz, bizFee, tireOf } from './game.js';
 import { routePath } from './geo.js';
 
 // sight: 観光への熱心さ  keep: 観光しても手元に残すお金  work: これより貧しければ働く  dest: 目的地をめざす強さ
@@ -22,13 +22,6 @@ export function cpuRoll(s, t, L, rnd = Math.random) {
     if (s.cards.includes('express') && left > 7) return { card: 'express' };
   }
   return {};
-}
-/** 2つの目から、止まるマスのよさと進みぐあいを見て選ぶ */
-const SQUARE = { photo: 5, card: 4, heart: 2, boost: 2.5, event: 1, delay: -5 };
-export function cpuPick(s, t, dice, L, rnd = Math.random) {
-  if (rnd() > L.smart) return Math.floor(rnd() * 2);
-  const slow = (t.n - t.pos) / 4 > t.par - t.rolls, v = dice.map(n => t.pos + n >= t.n ? 4 : n * (slow ? 1.6 : .5) + (SQUARE[t.squares[t.pos + n]] || 0) + (t.squares[t.pos + n] === 'heart' && s.hp < 50 ? 4 : 0));
-  return v[0] >= v[1] ? 0 : 1;
 }
 const JOB_LIKE = { backpacker: 5, photo: 4, climber: 3, talker: 3, gourmet: 2, busker: 2 };
 export const cpuJob = (ids, L, rnd = Math.random) => rnd() < L.smart ? ids.reduce((a, b) => JOB_LIKE[b] > JOB_LIKE[a] ? b : a) : ids[Math.floor(rnd() * ids.length)];
@@ -73,5 +66,7 @@ export function cpuCity(s, G, L, rnd = Math.random, notes = []) {
       if (x > bv) { bv = x; best = { type: 'depart', dep: d, opt: o, award: o.award }; }
     }
   }
+  // 長い便で、お金に余裕があるか、着くころに倒れそうなら、ビジネスクラスにする
+  if (best && canBiz(best.opt)) { const o = best.opt, fee = bizFee(s, o), rest = s.money - (best.award ? 5000 : o.fare) - fee; best.biz = rest > L.keep * .6 && (o.ride >= 6 || s.hp - tireOf(s, o) < 15) && (s.hp - tireOf(s, o) < 45 || rest > 350000) && rnd() < L.smart; }
   return best || { type: 'work', gig: 'day' };
 }
