@@ -1,6 +1,7 @@
 import { createGlobe } from './globe.js';
 import { createAudio } from './audio.js';
 import { createUI } from './ui.js';
+import { startIcons } from './icons.js';
 import { newGame, run, score } from './game.js';
 
 const load = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
@@ -9,6 +10,7 @@ const store = (k, v) => { try { v === null ? localStorage.removeItem(k) : localS
 async function main() {
   await new Promise(r => setTimeout(r, 30)); // 読み込み表示を先に出す
   const globe = await createGlobe(document.getElementById('globe'), document.getElementById('labels'));
+  startIcons();
   const audio = createAudio(), ui = createUI(globe, audio);
   let next = 'title', setup = null;
   while (true) {
