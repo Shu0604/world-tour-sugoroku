@@ -72,10 +72,35 @@ export function flightHours(a, b, km, wind, code) {
   return Math.round(h * 12) / 12;
 }
 export const mileNeed = km => km < 2500 ? 4000 : km < 5500 ? 8000 : km < 9500 ? 13000 : 18000;
+/** ビジネスクラスへの変更に要るマイル */
+export const upNeed = km => km < 2500 ? 1500 : km < 5500 ? 2500 : km < 9500 ? 4000 : 6000;
+
+/** 週に何便あるかの推定。会社が多い路線、大きな空港どうしほど多く、遠いほど少ない。会社ごとにも差がある */
+const STEPS = [2, 3, 4, 5, 7, 14, 21, 28];
+export function weekly(r, code, km) {
+  const a = FROM[r.a].length, b = FROM[r.b].length;
+  if (r.mode === 'ship') return r.h <= 3 ? 28 : r.h <= 24 ? 7 : r.h <= 60 ? 3 : 2;
+  if (r.mode !== 'plane') return r.h <= 8.5 ? 28 : r.h <= 14 ? 14 : r.h <= 48 ? 7 : 3;
+  if (FEW.has(r.a) || FEW.has(r.b)) return hash(code + r.a + r.b + 'w') < .5 ? 3 : 4;
+  const x = (r.n >= 5 ? 16 : r.n === 4 ? 12 : r.n === 3 ? 9 : r.n === 2 ? 7 : 5) * (Math.min(a, b) >= 30 ? 1.25 : Math.min(a, b) < 12 ? .75 : 1) * (km > 9000 ? .75 : km < 2000 ? 1.4 : 1) * (.55 + hash(code + r.a + r.b + 'w'));
+  return STEPS.reduce((p, c) => Math.abs(c - x) < Math.abs(p - x) ? c : p);
+}
+const NIGHT = 18; // 便に乗る前は街で1泊する。寝て、空港へ向かうまでの時間
+/** 次の便。days: 運航する曜日（毎日なら null） at: 出発の現地時刻 wait: 出発までの時間 */
+export function nextFlight(s, id, f) {
+  const now = localTime(s).getTime() / 3600e3, h = hash(id), per = Math.max(1, f / 7), first = 6 + Math.floor(h * 17 / per * 12) / 12;
+  const days = f < 7 ? Array.from({ length: f }, (_, k) => (Math.floor(k * 7 / f) + Math.floor(h * 97)) % 7).sort((a, b) => a - b) : null;
+  for (let d = Math.floor(now / 24); ; d++) {
+    if (days && !days.includes((d + 4) % 7)) continue; // 1970年1月1日は木曜日
+    for (let k = 0; k < per; k++) { const at = d * 24 + first + Math.floor(k * 17 / per * 12) / 12; if (at >= now + NIGHT) return { f, days, at: Math.round(at * 3600e3), wait: at - now }; }
+  }
+}
 
 /** ビジネスクラスへの変更料金。長距離ほど1時間あたりが安い。格安航空と小型機にはない */
 export const canBiz = o => o.mode === 'plane' && !o.lcc && !o.charter;
 export const bizFee = (s, o) => r100((5000 + 800 * o.ride) * s.fx);
+/** マイルでビジネスクラスに変えられるか。特典航空券と合わせるときは、両方の分が要る */
+export const canUp = (s, o, award) => canBiz(o) && o.al !== '-' && s.miles[o.al] >= upNeed(o.km) + (award ? o.need : 0);
 /** 乗っているあいだの疲れやすさ。ビジネスクラスは半分 */
 const tiring = (s, o, biz) => (o.lcc ? 1.35 : 1) * (biz ? .5 : 1) * (o.al && isElite(s, o.al) ? .6 : 1) * (s.job === 'climber' ? .5 : 1);
 /** 到着までに減る体力の目安 */
@@ -105,14 +130,14 @@ export function departures(s) {
         const need = mileNeed(km);
         add({
           code, al: A.al, lcc: L, name: A.name, color: A.color, ride,
-          wait: (r.n >= 4 ? 36 : r.n === 3 ? 42 : r.n === 2 ? 50 : 60) + (few ? 24 : 0), few, // 街での1泊と、次の便までの待ち
+          ...nextFlight(s, code + s.city + to, weekly(r, code, km)), few,
           fare: sale ? r100(full * .55) : full, sale, full, miles: A.al === '-' ? 0 : Math.round(km * .621), need,
           award: A.al !== '-' && s.miles[A.al] >= need && s.money > TAX * s.fx,
         });
       }
     } else {
       const back = s.city === 'antarctica';
-      add({ name: r.op, ride: r.h, wait: r.mode === 'ship' ? (back ? 0 : 36) : 30, fare: back ? 0 : r100(r.fare * s.fx), color: MODES[r.mode].color });
+      add({ name: r.op, ride: r.h, ...(back ? { wait: 0 } : nextFlight(s, r.op + s.city + to, weekly(r))), fare: back ? 0 : r100(r.fare * s.fx), color: MODES[r.mode].color });
     }
   }
   if (s.charter) for (const c of CITIES) {
@@ -199,13 +224,14 @@ async function runEvent(s, io, where, rnd, ctx = {}) {
 const pass = (s, h, food = true) => { s.hours -= h; if (food) s.money -= Math.round(FOOD * h / 24 * s.fx / 10) * 10; };
 
 async function travel(s, dep, opt, award, biz, io, rnd) {
-  biz = !!biz && canBiz(opt);
+  if (!canBiz(opt) || biz === 'mile' && !canUp(s, opt, award)) biz = null;
   const M = MODES[opt.mode], from = s.city, ship = opt.mode === 'ship';
   const t = { from, to: dep.to, mode: opt.mode, n: opt.n, per: opt.per, km: opt.km, pos: 0, path: opt.path, goal: dep.goal, squares: makeSquares(opt.n, rnd), name: opt.name, code: opt.code, color: opt.color, lcc: opt.lcc, par: opt.par, ride: opt.ride, rolls: 0, late: 0, award, biz };
   const where = [opt.mode, ...(opt.mode === 'rail' || opt.mode === 'bus' ? ['land'] : [])];
-  const fare = (award ? r100(TAX * s.fx) : opt.fare) + (biz ? bizFee(s, opt) : 0);
+  const fare = (award ? r100(TAX * s.fx) : opt.fare) + (biz === 'yen' ? bizFee(s, opt) : 0);
   s.money -= fare; s.half = s.charter = false;
   if (award) s.miles[opt.al] -= opt.need;
+  if (biz === 'mile') s.miles[opt.al] -= upNeed(opt.km);
   note(s, '🎫', `${CITY[from].name}から${CITY[dep.to].name}へ、${opt.name}で出発${award ? '（特典航空券）' : ''}${biz ? '（ビジネスクラス）' : ''}`, { m: -fare });
   pass(s, opt.wait);
   await io.depart(s, t);
@@ -509,10 +535,10 @@ export function winner(G) {
   return a[0] !== b[0] ? (a[0] > b[0] ? 0 : 1) : a[1] === b[1] ? -1 : a[1] > b[1] ? 0 : 1;
 }
 export const TITLES = [
-  [3600, '伝説の旅人', 'あなたの旅は、世界中の宿で語り継がれるだろう。'],
-  [2900, '世界の達人', '地球はもう、あなたの庭のようなもの。'],
-  [2200, '一流の冒険家', '計画も度胸も一級品。次は伝説を狙える。'],
-  [1400, '一人前の旅人', '旅の楽しさも厳しさも、しっかり味わった。'],
+  [4200, '伝説の旅人', 'あなたの旅は、世界中の宿で語り継がれるだろう。'],
+  [3400, '世界の達人', '地球はもう、あなたの庭のようなもの。'],
+  [2600, '一流の冒険家', '計画も度胸も一級品。次は伝説を狙える。'],
+  [1600, '一人前の旅人', '旅の楽しさも厳しさも、しっかり味わった。'],
   [-9999, '駆け足の旅人', '次はもっと寄り道してみよう。'],
 ];
 export { CITIES, REGIONS };

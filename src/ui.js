@@ -1,7 +1,7 @@
 // 画面表示と入力。game.js の進行役 (io) を実装する。
 import { CITIES, CITY, MODES, REGIONS, AIRLINES, ALLIANCES, RARE, THEMES, THEME_BONUS, CONTINENTS, CASINO, HOME, CARDS, MAX_CARDS, INSURANCE, JOBS, LODGE, GIGS } from './data.js';
 import { EVENTS } from './events.js';
-import { departures, kmOf, lap, preview, worth, restCost, spot, spotsOf, gigPay, actsLeft, canAct, canWork, poorLine, score, winner, daysLeft, elapsed, localTime, utcNow, START_UTC, takeOffer, isElite, themeProgress, continentsOf, START, FOOD, FINE, MAX_ACTS, CITY_K, LAP_K, DEST_K, QUEST_K, REST, canBiz, bizFee, tireOf, TAX, MAX_QUESTS, gamble, BETS, MAX_PLAYS, useCard, buyInsurance, TIRED, finalDays } from './game.js';
+import { departures, kmOf, lap, preview, worth, restCost, spot, spotsOf, gigPay, actsLeft, canAct, canWork, poorLine, score, winner, daysLeft, elapsed, localTime, utcNow, START_UTC, takeOffer, isElite, themeProgress, continentsOf, START, FOOD, FINE, MAX_ACTS, CITY_K, LAP_K, DEST_K, QUEST_K, REST, canBiz, canUp, upNeed, bizFee, tireOf, TAX, MAX_QUESTS, gamble, BETS, MAX_PLAYS, useCard, buyInsurance, TIRED, finalDays } from './game.js';
 import { LEVELS, cpuCity, cpuEvent, cpuRoll, cpuJob } from './cpu.js';
 import { paintScene } from './scene.js';
 
@@ -125,8 +125,9 @@ export function createUI(globe, audio) {
       <h3>🎯 目的地</h3><ul><li>直行では行けない、乗りつぎの必要な所が選ばれる。何回乗りつぐか、どの街を通るかは表示されない。地球儀の位置と各地の路線を手がかりに、自分で道すじを見つけよう。</li><li>2人のときは、先に着いた人が賞金と思い出+${DEST_K}。間に合わなかった人は違約金${yen(FINE)}。1人旅では、期限に遅れると違約金がかかり、賞金は半分になる。</li><li>残り${G ? finalDays(G) : 20}日を切ると、最後の目的地が${CITY[HOME].name}になる。東か西へ回り続け、「一周」を100%にして着けば世界一周達成。</li></ul>
       <h3>💴 やりくり</h3><ul><li>食費や宿代などで1日${yen(FOOD)}かかる。</li><li>足りなくなったら、手伝い仕事・路上ライブ・露店でかせぐ。カジノのある街では、運だめしもできる。</li><li>6万円（帰国のときは15万円）より少なければ、回数に関係なく続けて働ける。</li></ul>
       <h3>🤒 体力とトラブル</h3><ul><li>移動や観光で体力が減る。${TIRED}を切るか、体調を崩すと、進むマスが1つ減る。体調不良のあいだは観光の思い出も減る。宿や常備薬で治そう。</li><li>体力が0になると入院し、3日と4万円を失う。</li><li>海外旅行保険（${yen(INSURANCE)}）に入っておくと、盗難・病気・紛失で1万円以上かかったとき、1回だけ全額が戻る。</li></ul>
+      <h3>便と待ち時間</h3><ul><li>便に乗る前は、街で1泊する。そのあと、次の便が出るまで待つ。</li><li>便数は会社と路線ごとに違う。毎日何便も飛ぶ路線はほとんど待たず、週に数便の路線は出る曜日まで数日待つことがある。待つあいだに観光すると無駄がない。</li></ul>
       <h3>マスとサイコロ</h3><ul><li>飛行1時間が1マス。◎は車窓の一枚（思い出+5）、⏱は遅れ、★は持ち物、！は出来事（1回の移動で1度だけ）、»は2マス進む、♥は体力+10。</li><li>「定刻まで」の回数を超えると遅れ、早く着けば体力が回復する。</li><li>飛行機は、<b>サイコロを振るたびに体力が減り、回を重ねるほど重くなる</b>（−2、−4、−6…）。長い便ほど疲れる。</li><li><b>ビジネスクラス</b>：便を選ぶときに追加料金で変更できる。サイコロを2個振れて、疲れは半分、時差ぼけもない。長距離便で役に立つ。格安航空と小型機にはない。</li></ul>
-      <h3>マイル</h3><ul><li>大手の航空会社に乗ると、連合ごとにマイルがたまる。4,000〜18,000マイルで、税金${yen(TAX)}だけの特典航空券に替えられる。</li><li>格安航空（LCC）は安いが疲れやすく、マイルはたまらない。</li></ul>
+      <h3>マイル</h3><ul><li>大手の航空会社に乗ると、連合ごとにマイルがたまる。4,000〜18,000マイルで、税金${yen(TAX)}だけの特典航空券に替えられる。1,500〜6,000マイルでビジネスクラスにも変更できる。</li><li>格安航空（LCC）は安いが疲れやすく、マイルはたまらない。</li></ul>
       <h3>南極へ</h3><ul><li>ウシュアイアから探検船が出る。往復こみ50万円、上陸探検を入れて約10日。着くと思い出+${RARE.antarctica}、上陸探検で+150。</li></ul>
       <h3>地球儀</h3><ul><li>ドラッグで回転、ホイールやピンチで拡大。光る街を押しても行き先を選べる。太陽の向きは、ゲーム内の日時に合わせて動く。</li></ul>
       <h3>データについて</h3><ul><li><b>運賃は実際の販売価格ではない。</b>距離、大手か格安か、競争の多さなどから計算した目安で、予約サイトとはつながっていない。</li><li>直行便と航空会社は、Wikipedia英語版の各空港の記事（2026年12月17日時点、CC BY-SA 4.0）をもとに作成。各路線で代表的な最大4社を表示している。</li><li>海岸線・湖・植生・都市の人口は Natural Earth、標高と水深は米国海洋大気庁の ETOPO5（どちらもパブリックドメイン）。</li></ul></div>`;
@@ -231,19 +232,22 @@ export function createUI(globe, audio) {
   let filter = { r: 'all', sort: 'near' };
   function board(s, deps, first) {
     return new Promise(res => {
-      let sel = null, openTo = null, biz = false;
+      let sel = null, openTo = null, biz = null;
       const has = { new: deps.some(d => d.isNew), ground: deps.some(d => d.options.some(o => o.mode !== 'plane')), award: deps.some(d => d.options.some(o => o.award)), target: deps.some(d => RARE[d.to] || themeOf(d.to).length || s.quests.some(q => q.to === d.to) || d.to === G.dest?.to) };
       const D = G.dest, far = d => D?.final ? -Math.abs(s.wind + d.wind) + (d.to === HOME && !d.goal ? 999 : 0) : d.km;
       const regs = Object.keys(REGIONS).filter(r => deps.some(d => CITY[d.to].region === r));
       const chips = [['all', `すべて ${deps.length}`], ...(has.new ? [['new', '未訪問']] : []), ...(has.target ? [['target', '目標']] : []), ...(has.ground ? [['ground', '鉄道・バス・船']] : []), ...(has.award ? [['award', '特典']] : []), ...(regs.length > 1 ? regs.map(r => [r, REGIONS[r].name]) : [])];
       if (!chips.some(c => c[0] === filter.r) || first) filter.r = 'all';
-      show(`<div class="head"><div class="row"><span class="iata">${CITY[s.city].code}</span><div><h2>出発案内</h2><p>${CITY[s.city].name}から直行。運賃は目安</p></div><label>並び順<select><option value="near">${D?.final ? '一周が進む順' : '近い順'}</option>${D?.final ? '<option value="km">近い順</option>' : ''}<option value="min">安い順</option><option value="fast">早い順</option><option value="far">遠い順</option></select></label></div></div>
+      show(`<div class="head"><div class="row"><span class="iata">${CITY[s.city].code}</span><div><h2>出発案内</h2><p>${CITY[s.city].name}から直行。便数と運賃は目安</p></div><label>並び順<select><option value="near">${D?.final ? '一周が進む順' : '近い順'}</option>${D?.final ? '<option value="km">近い順</option>' : ''}<option value="min">安い順</option><option value="fast">早い順</option><option value="far">遠い順</option></select></label></div></div>
         <div class="filters">${chips.map(c => `<button data-f="${c[0]}">${c[1]}</button>`).join('')}</div>
         <div class="board"></div>
         <div class="foot"><button class="btn sub" data-back>戻る</button><button class="btn" data-go disabled>便を選ぶ</button></div>`);
       const go = panel.querySelector('[data-go]'), list = panel.querySelector('.board'), sort = panel.querySelector('select'); if (filter.sort === 'km' && !D?.final) filter.sort = 'near'; sort.value = filter.sort;
       const pass = d => ({ all: true, new: d.isNew, target: d.goal || d.to === G.dest?.to || RARE[d.to] || themeOf(d.to).length || s.quests.some(q => q.to === d.to), ground: d.options.some(o => o.mode !== 'plane'), award: d.options.some(o => o.award) })[filter.r] ?? CITY[d.to].region === filter.r;
-      const optHTML = (d, i) => `<div class="opts">${d.options.map((o, j) => `<div class="opt${o.ok ? '' : ' no'}" data-i="${i}" data-j="${j}"><button data-pick ${o.ok ? '' : 'disabled'}>${tile(o)}<span class="nm"><b>${o.name}</b><small>${o.mode === 'plane' ? `${o.lcc ? '<em class="lcc">LCC</em>' : ''}${o.al !== '-' ? `<em style="--c:${ALLIANCES[o.al].color}">${ALLIANCES[o.al].short}</em>${o.miles.toLocaleString()}マイル` : o.lcc ? '' : o.charter ? '相乗り便' : '独立系'}` : MODES[o.mode].name}</small></span><span class="pr"><b>${o.fare ? yen(o.fare) : '往路に込み'}</b>${o.sale ? `<s>${yen(o.full)}</s>` : ''}</span><span class="tm">${{ plane: '飛行', ship: '航海' }[o.mode] || '乗車'} ${dur(o.ride)}<i>＋出発まで ${dur(o.wait)}${o.few ? '（便が少ない）' : ''}</i> <b class="sqn">${o.n}マス</b> <i class="nw">体力 約−${tireOf(s, o)}</i></span></button>${canBiz(o) ? `<button class="aw bz" data-biz aria-pressed="false" ${o.ok && o.fare + bizFee(s, o) < s.money || o.award && TAX * s.fx + bizFee(s, o) < s.money ? '' : 'disabled'}>ビジネスクラスに変更　＋${yen(bizFee(s, o))}<small>サイコロ2個　体力 約−${tireOf(s, o)} → 約−${tireOf(s, o, true)}</small></button>` : ''}${o.award ? `<button class="aw" data-award>特典航空券に替える　${o.need.toLocaleString()}マイル＋${yen(TAX)}<small>（残高 ${s.miles[o.al].toLocaleString()}）</small></button>` : o.al && o.al !== '-' ? `<p class="awn">特典まで あと${Math.max(0, o.need - s.miles[o.al]).toLocaleString()}マイル（必要 ${o.need.toLocaleString()}）</p>` : ''}</div>`).join('')}</div>`;
+      const DAY = '日月火水木金土', often = o => o.days ? `週${o.f}便（${o.days.map(d => DAY[d]).join('・')}）` : `毎日${o.f / 7}便`;
+      const leave = o => { const t = new Date(o.at), n = Math.floor(o.at / 864e5) - Math.floor(localTime(s) / 864e5); return `${['きょう', 'あす', 'あさって'][n] || `${t.getUTCMonth() + 1}/${t.getUTCDate()}（${DAY[t.getUTCDay()]}）`} ${t.getUTCHours()}:${String(t.getUTCMinutes()).padStart(2, '0')}発`; };
+      const bizOk = (o, how, award) => canBiz(o) && (award ? o.award : o.ok) && (award ? TAX * s.fx : o.fare) + (how === 'yen' ? bizFee(s, o) : 0) < s.money && (how === 'yen' || canUp(s, o, award));
+      const optHTML = (d, i) => `<div class="opts">${d.options.map((o, j) => `<div class="opt${o.ok ? '' : ' no'}" data-i="${i}" data-j="${j}"><button data-pick ${o.ok ? '' : 'disabled'}>${tile(o)}<span class="nm"><b>${o.name}</b><small>${o.mode === 'plane' ? `${o.lcc ? '<em class="lcc">LCC</em>' : ''}${o.al !== '-' ? `<em style="--c:${ALLIANCES[o.al].color}">${ALLIANCES[o.al].short}</em>${o.miles.toLocaleString()}マイル` : o.lcc ? '' : o.charter ? '相乗り便' : '独立系'}` : MODES[o.mode].name}</small></span><span class="pr"><b>${o.fare ? yen(o.fare) : '往路に込み'}</b>${o.sale ? `<s>${yen(o.full)}</s>` : ''}</span><span class="tm">${{ plane: '飛行', ship: '航海' }[o.mode] || '乗車'} ${dur(o.ride)}<i>＋出発まで ${dur(o.wait)}</i> <b class="sqn">${o.n}マス</b> <i class="nw">体力 約−${tireOf(s, o)}</i>${o.f ? `<span class="fl">${often(o)}　<b>${leave(o)}</b></span>` : ''}</span></button>${canBiz(o) ? `<div class="bzr"><p>ビジネスクラスに変更<small>サイコロ2個　体力 約−${tireOf(s, o)} → 約−${tireOf(s, o, true)}</small></p><button class="bz" data-biz="yen" aria-pressed="false" ${bizOk(o, 'yen') || bizOk(o, 'yen', true) ? '' : 'disabled'}>＋${yen(bizFee(s, o))}</button>${o.al !== '-' ? `<button class="bz" data-biz="mile" aria-pressed="false" ${bizOk(o, 'mile') || bizOk(o, 'mile', true) ? '' : 'disabled'}>${upNeed(o.km).toLocaleString()}マイル<small>残高 ${s.miles[o.al].toLocaleString()}</small></button>` : ''}</div>` : ''}${o.award ? `<button class="aw" data-award>特典航空券に替える　${o.need.toLocaleString()}マイル＋${yen(TAX)}<small>（残高 ${s.miles[o.al].toLocaleString()}）</small></button>` : o.al && o.al !== '-' ? `<p class="awn">特典まで あと${Math.max(0, o.need - s.miles[o.al]).toLocaleString()}マイル（必要 ${o.need.toLocaleString()}）</p>` : ''}</div>`).join('')}</div>`;
       const draw = () => {
         const L = deps.map((d, i) => [d, i]).filter(([d]) => pass(d)).sort(([a], [b]) => b.goal - a.goal || (b.to === G.dest?.to) - (a.to === G.dest?.to) || ({ near: far(a) - far(b), km: a.km - b.km, min: a.min - b.min, fast: a.fast - b.fast, far: b.km - a.km })[filter.sort]);
         panel.querySelectorAll('[data-f]').forEach(b => b.setAttribute('aria-pressed', b.dataset.f === filter.r));
@@ -253,10 +257,10 @@ export function createUI(globe, audio) {
         }).join('') || '<p class="none">当てはまる街がない</p>';
         list.querySelectorAll('[data-to]').forEach(b => b.onclick = () => { audio.init(); audio.play('click'); openCity(+b.dataset.to === openTo ? null : +b.dataset.to); });
         list.querySelectorAll('[data-pick],[data-award]').forEach(b => b.onclick = () => { audio.play('click'); const e = b.parentElement; choose(+e.dataset.i, +e.dataset.j, 'award' in b.dataset); });
-        list.querySelectorAll('[data-biz]').forEach(b => b.onclick = () => { audio.play('click'); const e = b.parentElement, i = +e.dataset.i, j = +e.dataset.j, o = deps[i].options[j], same = sel && sel.opt === o; biz = !(same && biz); choose(i, j, same ? sel.award : !o.ok || o.fare + bizFee(s, o) >= s.money, true); });
+        list.querySelectorAll('[data-biz]').forEach(b => b.onclick = () => { audio.play('click'); const e = b.closest('.opt'), i = +e.dataset.i, j = +e.dataset.j, o = deps[i].options[j], how = b.dataset.biz, same = sel && sel.opt === o; biz = same && biz === how ? null : how; choose(i, j, biz && !bizOk(o, how, same && sel.award) ? !(same && sel.award) && !bizOk(o, how) : same && sel.award, true); });
       };
       const openCity = (i, scroll) => {
-        openTo = i; sel = null; biz = false; go.disabled = true; go.textContent = '便を選ぶ';
+        openTo = i; sel = null; biz = null; go.disabled = true; go.textContent = '便を選ぶ';
         if (i !== null) { const d = deps[i]; globe.showRoute(d.options[0].path, d.options[0].mode, d.options[0].n); globe.pickCity(d.to); globe.focusRoute(d.options[0].path); }
         draw(); if (i === null) return;
         const j = deps[i].options.findIndex(o => o.ok); if (deps[i].options.length === 1 && j === 0) choose(i, 0);
@@ -264,10 +268,10 @@ export function createUI(globe, audio) {
       };
       const choose = (i, j, award, keep) => {
         const d = deps[i], o = d.options[j], cost = award ? TAX * s.fx : o.fare;
-        if (!keep && sel?.opt !== o || !canBiz(o) || cost + bizFee(s, o) >= s.money) biz = false;
+        if (!keep && sel?.opt !== o || biz && !bizOk(o, biz, award)) biz = null;
         sel = { type: 'depart', dep: d, opt: o, award: !!award, biz };
-        list.querySelectorAll('.opt').forEach(e => { e.classList.toggle('on', +e.dataset.j === j && !award); e.classList.toggle('onaw', +e.dataset.j === j && !!award); e.querySelector('[data-biz]')?.setAttribute('aria-pressed', +e.dataset.j === j && biz); });
-        go.disabled = false; go.innerHTML = `${ICON[o.mode]}${CITY[d.to].name}へ出発<small>${biz ? `ビジネス　計${yen(cost + bizFee(s, o))}` : `${dur(o.total)}後に到着`}</small>`; globe.showRoute(o.path, o.mode, o.n);
+        list.querySelectorAll('.opt').forEach(e => { e.classList.toggle('on', +e.dataset.j === j && !award); e.classList.toggle('onaw', +e.dataset.j === j && !!award); e.querySelectorAll('[data-biz]').forEach(b => b.setAttribute('aria-pressed', +e.dataset.j === j && b.dataset.biz === biz)); });
+        go.disabled = false; go.innerHTML = `${ICON[o.mode]}${CITY[d.to].name}へ出発<small>${biz ? `${yen(cost + (biz === 'yen' ? bizFee(s, o) : 0))}${biz === 'mile' ? `＋${upNeed(o.km).toLocaleString()}マイル` : ''}` : `${dur(o.total)}後に到着`}</small>`; globe.showRoute(o.path, o.mode, o.n);
       };
       const done = v => { globe.onPick = null; res(v); };
       on('[data-f]', b => { filter.r = b.dataset.f; openTo = null; sel = null; go.disabled = true; go.textContent = '便を選ぶ'; draw(); list.scrollTop = 0; });
@@ -448,7 +452,7 @@ export function createUI(globe, audio) {
           ${saved ? `<button class="btn cont" data-go="load">つづきから<small>${saved.players.map(p => `${p.name}：${CITY[p.city].name}`).join('　')}</small></button>` : ''}
           <div class="setup">${seg('mode', [['two', '2人で対戦', '1台を交代で'], ['cpu', 'CPUと対戦', '1人で遊ぶ'], ['solo', '1人旅', '自分の記録に挑む']])}
           ${o.mode === 'cpu' ? seg('lv', [1, 2, 3].map(i => [i, LEVELS[i].name, LEVELS[i].note])) : ''}
-          ${seg('days', [[100, '100日', `およそ${{ two: 55, cpu: 40, solo: 30 }[o.mode]}分`], [60, '60日', `およそ${{ two: 33, cpu: 25, solo: 17 }[o.mode]}分`]])}
+          ${seg('days', [[100, '100日', `およそ${{ two: 65, cpu: 50, solo: 35 }[o.mode]}分`], [60, '60日', `およそ${{ two: 43, cpu: 32, solo: 22 }[o.mode]}分`]])}
           ${o.mode === 'solo' ? '' : `<div class="names">${(o.mode === 'two' ? [0, 1] : [0]).map(i => `<label style="--c:${COLORS[i]}">${o.mode === 'two' ? `プレイヤー${i + 1}` : 'あなた'}の名前<input data-n="${i}" maxlength="8" autocomplete="off" value="${(o.n[i] || '').replace(/[&"<>]/g, '')}" placeholder="${o.mode === 'two' ? `プレイヤー${i + 1}` : 'あなた'}"></label>`).join('')}</div>`}</div>
           <button class="btn start" data-go="new">旅に出る</button>
           ${best ? `<p class="best">1人旅の最高記録（100日）　思い出${pt(best.total)}「${best.title}」</p>` : ''}</div>`;

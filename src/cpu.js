@@ -1,6 +1,6 @@
 // コンピューターの旅人。画面を持たないので、対戦相手にも自動検証にも使う
 import { CITY, FROM, RARE, THEMES, CASINO, CARDS, HOME, hopsTo } from './data.js';
-import { departures, daysLeft, spot, takeOffer, worth, gamble, canAct, canWork, useCard, buyInsurance, CHARTER, canBiz, bizFee, tireOf } from './game.js';
+import { departures, daysLeft, spot, takeOffer, worth, gamble, canAct, canWork, useCard, buyInsurance, CHARTER, canBiz, canUp, bizFee, tireOf } from './game.js';
 import { routePath } from './geo.js';
 
 // sight: 観光への熱心さ  keep: 観光しても手元に残すお金  work: これより貧しければ働く  dest: 目的地をめざす強さ
@@ -67,6 +67,6 @@ export function cpuCity(s, G, L, rnd = Math.random, notes = []) {
     }
   }
   // 長い便で、お金に余裕があるか、着くころに倒れそうなら、ビジネスクラスにする
-  if (best && canBiz(best.opt)) { const o = best.opt, fee = bizFee(s, o), rest = s.money - (best.award ? 5000 : o.fare) - fee; best.biz = rest > L.keep * .6 && (o.ride >= 6 || s.hp - tireOf(s, o) < 15) && (s.hp - tireOf(s, o) < 45 || rest > 350000) && rnd() < L.smart; }
+  if (best && canBiz(best.opt)) { const o = best.opt, fee = bizFee(s, o), rest = s.money - (best.award ? 5000 : o.fare) - fee; const low = s.hp - tireOf(s, o) < 60; if (o.ride >= 5 && low && canUp(s, o, best.award) && rnd() < L.smart) best.biz = 'mile'; else if (rest > L.keep * .6 && (o.ride >= 6 || s.hp - tireOf(s, o) < 15) && (s.hp - tireOf(s, o) < 45 || rest > 350000) && rnd() < L.smart) best.biz = 'yen'; }
   return best || { type: 'work', gig: 'day' };
 }
