@@ -230,9 +230,9 @@ export const JOBS = {
 };
 // 観光の3段階。費用は物価しだい
 export const SPOTS = [
-  { name: '街歩き', hours: 5, hp: 4, cost: 0, k: 10 },
-  { name: '名所', hours: 8, hp: 7, cost: 3000, k: 22 },
-  { name: '特別な体験', hours: 24, hp: 13, cost: 20000, k: 48 },
+  { name: '街歩き', hours: 12, hp: 4, cost: 0, k: 14 },
+  { name: '名所', hours: 24, hp: 6, cost: 4000, k: 30 },
+  { name: '特別な体験', hours: 48, hp: 10, cost: 26000, k: 64 },
 ];
 // 旅の資金かせぎ。n は1〜10の目
 export const GIGS = {
