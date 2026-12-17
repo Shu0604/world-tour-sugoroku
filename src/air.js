@@ -290,8 +290,8 @@ amman cairo:MS,R5,RJ,SM/4 casablanca:RJ/1 addisababa:ET/1 london:BA,RJ/2 paris:R
 cairo casablanca:AT,MS/2 addisababa:ET,MS/2 nairobi:MS/1 zanzibar:MS/1 johannesburg:MS/1 london:BA,MS/2 paris:AF,MS,TO/3 amsterdam:MS,TO/2 berlin:MS/1 frankfurt:DE,LH,MS/3 munich:MS/1 vienna:MS,OS/2 prague:MS/1 budapest:MS/1 warsaw:LO/1 copenhagen:MS/1 stockholm:NP/1 dublin:MS/1 madrid:MS,I2/2 barcelona:MS/1 rome:AZ,MS,SM/3 venice:MS/1 athens:A3,MS,GQ,SM/4 newyork:MS/1 toronto:MS/1 chicago:MS/1 losangeles:MS/1 abidjan:MS/1 accra:MS/1 lagos:MS/1 tunis:MS,TU/2 algiers:AH,MS/2 kigali:MS/1 abudhabi:EY,MS,G9/3 riyadh:MS,RX,F3,SV/5 jeddah:MS,F3,SV,G9/4 muscat:MS,G9/2 kuwait:KU,MS,NP,J9/7 bahrain:MS,GF/2 beirut:ME,MS/2 yerevan:SM/1 moscow:MS,SU/2 milan:MS,SM,NO/3
 casablanca marrakech:AT/1 dakar:AT/1 london:AT/1 paris:AF,AT,TO/3 amsterdam:AT,TO/2 frankfurt:AT,LH/2 munich:AT/1 zurich:AT/1 madrid:AT,IB,G9/3 barcelona:AT/1 lisbon:AT,TP/2 rome:AT/1 venice:AT,G9/2 athens:A3/1 newyork:AT/1 toronto:AT/1 miami:AT/1 losangeles:AT/1 saopaulo:AT/1 abidjan:AT/1 accra:AT/1 lagos:AT/1 lome:AT/1 bamako:AT/1 sal:AT/1 tunis:AT,TU/2 luanda:AT/1 abudhabi:EY/1 riyadh:SV/1 jeddah:SV/1 kuwait:KU/1 bahrain:GF/1 moscow:AT/1 stpetersburg:AT/1 milan:AT/1 nice:AT/1 montreal:AT,AC/2
 marrakech london:BA,U2/2 paris:AF,AT,TO,U2/5 amsterdam:TO,U2/2 berlin:FR,TO/2 frankfurt:4Y/1 munich:4Y/1 zurich:WK,GM/2 vienna:OS/1 prague:EW,U2/2 budapest:W6,FR/2 warsaw:LO/1 copenhagen:SK,DY/2 stockholm:DY,FR/2 helsinki:DY/1 dublin:EI,FR/2 edinburgh:U2,FR/2 madrid:UX,FR/2 barcelona:VY,FR/2 lisbon:TP,FR,U2/3 rome:W6/1 newyork:UA/1 milan:FR,U2,W6/3 nice:U2/1 montreal:TS/1
-dakar nairobi:KQ/1 london:BY/1 paris:AF/1 amsterdam:OR/1 lisbon:TP/1 rome:AZ/1 newyork:DL/1 lome:KP/1 sal:HC/1 luanda:DT/1 milan:NO/1 nice:TO/1 montreal:TS/1
-addisababa nairobi:ET,KQ/2 zanzibar:ET/1 victoriafalls:ET/1 johannesburg:ET/1 capetown:ET/1 antananarivo:ET/1 mauritius:ET/1 seychelles:ET/1 london:ET/1 paris:ET/1 frankfurt:ET/1 zurich:ET/1 vienna:ET/1 warsaw:ET/1 copenhagen:ET/1 stockholm:ET/1 oslo:ET/1 madrid:ET/1 rome:ET/1 athens:ET/1 toronto:ET/1 chicago:ET/1 accra:ET/1 lagos:ET/1 kigali:ET/1 abudhabi:ET,EY/2 jeddah:ET/1 muscat:ET/1 kuwait:ET/1 bahrain:ET/1 beirut:ET/1 moscow:ET/1 milan:ET/1
+dakar nairobi:KQ/1 london:BY/1 paris:AF/1 amsterdam:OR/1 lisbon:TP/1 rome:AZ/1 newyork:DL/1 lome:KP/1 sal:HC/1 luanda:DT/1 milan:NO/1 nice:TO/1 montreal:TS/1 abidjan:HF,P4,HC,KQ/4 bamako:P4,ET/2 madrid:IB/1
+addisababa nairobi:ET,KQ/2 zanzibar:ET/1 victoriafalls:ET/1 johannesburg:ET/1 capetown:ET/1 antananarivo:ET/1 mauritius:ET/1 seychelles:ET/1 london:ET/1 paris:ET/1 frankfurt:ET/1 zurich:ET/1 vienna:ET/1 warsaw:ET/1 copenhagen:ET/1 stockholm:ET/1 oslo:ET/1 madrid:ET/1 rome:ET/1 athens:ET/1 toronto:ET/1 chicago:ET/1 accra:ET/1 lagos:ET/1 kigali:ET/1 abudhabi:ET,EY/2 jeddah:ET/1 muscat:ET/1 kuwait:ET/1 bahrain:ET/1 beirut:ET/1 moscow:ET/1 milan:ET/1 kilimanjaro:ET/1 lome:ET/1 abidjan:ET/1 bamako:ET/1
 nairobi kilimanjaro:KQ,PW,YS/3 zanzibar:KQ,TC/2 victoriafalls:KQ/1 johannesburg:4Z,KQ/2 capetown:KQ/1 antananarivo:KQ/1 mauritius:KQ/1 seychelles:KQ/1 london:BA,KQ/2 paris:AF,KQ/2 amsterdam:KL,KQ/2 frankfurt:LH/1 newyork:KQ/1 abidjan:KQ/1 accra:KQ/1 lagos:KQ/1 lome:KP/1 kigali:KQ,WB/2 luanda:DT/1 abudhabi:EY/1 riyadh:XY/1 jeddah:SV/1 muscat:OV/1 bahrain:GF/1
 kilimanjaro zanzibar:TC/1 paris:AF/1 amsterdam:KL/1 zurich:WK/1 milan:NO/1
 zanzibar johannesburg:4Z,FA/2 capetown:4Z/1 zurich:WK/1 abudhabi:EY/1
@@ -362,7 +362,7 @@ fiji noumea:FJ/1 honolulu:FJ/1
 tahiti noumea:SB/1 honolulu:HA/1
 guam palau:UA/1 honolulu:UA/1
 abidjan accra:HF,EK,SA/3 lagos:HF,P4,ME/3 lome:KP/1 bamako:HF,SQM,L6/3 tunis:TU/1 algiers:AH/1 luanda:DT/1 beirut:ME/1
-accra lagos:AW,P4,QI,UN/4 kigali:WB/1 beirut:ME/1
+accra lagos:AW,P4,QI,UN/4 kigali:WB/1 beirut:ME/1 lome:KP/1
 lagos lome:KP/1 luanda:DT/1 beirut:ME/1
 lome bamako:KP/1 luanda:KP/1
 bamako tunis:TU/1 algiers:AH/1

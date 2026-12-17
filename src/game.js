@@ -10,7 +10,7 @@ export const budget = days => days * 20000;
 export const START_UTC = Date.UTC(2026, 11, 1, 0); // 日本時間 12月1日 9:00
 export const FOOD = 10000;      // 1日の食費と雑費（ふつうの宿代こみ）
 const COLLAPSE = { hours: 72, money: 40000, hp: 50 };
-export const REST = { hours: 24 }, LANDING = { hours: 144, hp: 12, k: 300 };
+export const REST = { hours: 24 }, LANDING = { hours: 48, hp: 12, k: 300 };
 export const TAX = 5000, MAX_QUESTS = 2, CHARTER = { km: 7000, fare: 60000 };
 export const FINE = 10000, MAX_ACTS = 3, TIRED = 30, DEST_K = 130, QUEST_K = 45, MEET_K = 20, LAP_K = 600;
 /** 七つの大陸すべてに立った人への特別な思い出 */
@@ -20,8 +20,8 @@ export const DEBT = { limit: 200000, rate: .01, k: 12 };
 const r100 = x => Math.round(x / 100) * 100, r1 = x => Math.round(x * 10) / 10, r1k = x => Math.round(x / 1000) * 1000;
 
 /** players: [{name, cpu: 0〜3（0は人間）}] */
-export function newGame(players = [{ name: 'あなた', cpu: 0 }], days = START.days) {
-  return { v: 5, turn: Math.floor(Math.random() * players.length), round: 1, moves: 0, streak: 1, days, dest: null, home: 0, met: {}, dir: Math.random() < .5 ? 1 : -1, ready: false, begun: '', seed: Math.floor(Math.random() * 1e6), players: players.map((p, i) => ({ ...newState(p, i, days), versus: players.length > 1 })) };
+export function newGame(players = [{ name: 'あなた', cpu: 0 }], days = START.days, dir = Math.random() < .5 ? 1 : -1) {
+  return { v: 5, turn: Math.floor(Math.random() * players.length), round: 1, moves: 0, streak: 1, days, dest: null, home: 0, met: {}, dir, ready: false, begun: '', seed: Math.floor(Math.random() * 1e6), players: players.map((p, i) => ({ ...newState(p, i, days), versus: players.length > 1 })) };
 }
 function newState({ name, cpu }, i, days) {
   return {
@@ -404,13 +404,14 @@ export function newDest(G, rnd) {
   const act = G.players.filter(p => !p.result), seen = new Set(G.players.flatMap(p => [p.city, ...p.visited])); G.dest = null;
   if (!act.length) return;
   // 遅れているときは、その日の分まで飛ばす
-  const now = Math.min(...act.map(elapsed)), k = Math.min(stops(G), Math.max((G.leg || 0) + 1, Math.floor(now / slot(G)) + 1)), step = 360 / (stops(G) + 1), goal = step * k;
+  const now = Math.min(...act.map(elapsed)), k = Math.min(stops(G), Math.max((G.leg || 0) + 1, Math.floor(now / slot(G)) + 1)), n = stops(G), step = G.dir > 0 ? (360 / (n + 1) * n - 72) / (n - 1) : 360 / (n + 1), goal = G.dir > 0 ? 72 + step * (k - 1) : step * k; // 東回りは太平洋が広いので、最初からアメリカ大陸も候補に入れる
   const all = CITIES.filter(c => c.id !== 'antarctica' && c.id !== HOME && !seen.has(c.id)).map(c => { const h = hopsTo(c.id), hs = act.map(p => h[p.city]), ks = act.map(p => kmOf(p.city, c.id)); return { id: c.id, min: Math.min(...hs), gap: Math.max(...hs) - Math.min(...hs), km: Math.min(...ks), mean: ks.reduce((a, b) => a + b) / ks.length, off: Math.abs(shift(HOME, c.id, G.dir) - goal) }; });
-  const same = act.every(p => p.city === act[0].city), lane = c => c.off < Math.max(25, step * .55), away = c => c.km > 1500, fair = c => c.gap <= 1 && (c.min >= 2 || act.length < 2 || c.gap === 0 && !same); // 先に動いた人だけが得をする街を避ける
+  const same = act.every(p => p.city === act[0].city), lane = c => c.off < (G.dir > 0 && k === 1 ? 45 : Math.max(25, step * .55)), away = c => c.km > 1500, fair = c => c.gap <= 1 && (c.min >= 2 || act.length < 2 || c.gap === 0 && !same); // 先に動いた人だけが得をする街を避ける
   const pool = [c => lane(c) && away(c) && fair(c), c => lane(c) && c.min >= 2, c => lane(c) && away(c), lane, () => true].map(f => all.filter(f)).find(l => l.length >= 5) || all;
   if (!pool.length) return;
-  // どの街も選ばれうる。遠すぎる街だけ少し控えめにする
-  const w = c => 1 / (1 + c.mean / 12000); let x = rnd() * pool.reduce((a, c) => a + w(c), 0);
+  // どの街も選ばれうる。遠すぎる街と、街の数が多い地域は少し控えめにして、各地に散らばるようにする
+  const many = {}; for (const c of pool) many[CITY[c.id].region] = (many[CITY[c.id].region] || 0) + 1;
+  const w = c => 1 / (1 + c.mean / 12000) / Math.sqrt(many[CITY[c.id].region]); let x = rnd() * pool.reduce((a, c) => a + w(c), 0);
   const c = pool.find(c => (x -= w(c)) <= 0) || pool.at(-1); G.leg = k;
   // 賞金は直線距離で決め、期限は一定にする（乗りつぎの回数が金額や日数から分からないように）
   G.dest = { to: c.id, prize: Math.round(((G.days <= 60 ? 180000 : 100000) + c.mean * 8) / 10000) * 10000, hops: c.min, due: now + slot(G) * 1.8 };

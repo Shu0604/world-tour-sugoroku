@@ -163,7 +163,7 @@ ship tokyo vancouver 360 240000 太平洋横断クルーズ（季節運航） 14
 ship losangeles honolulu 120 105000 ハワイ航路クルーズ（季節運航）
 ship sydney auckland 80 72000 タスマン海クルーズ（季節運航） 155,-34 172,-33.8 175.5,-35.5
 ship sydney noumea 66 58000 南太平洋クルーズ（季節運航） 156,-30
-ship ushuaia antarctica 48 500000 南極探検船（往復・上陸つき） -66.5,-55.1 -65.5,-57 -63.8,-62.5
+ship ushuaia antarctica 60 500000 南極探検船（往復・上陸つき） -66.5,-55.1 -65.5,-57 -63.8,-62.5
 `.trim().split('\n').map(l => {
   const [mode, a, b, h, fare, ...rest] = l.split(' ');
   const i = rest.findIndex(x => /^-?[\d.]+,-?[\d.]+$/.test(x));
@@ -196,6 +196,7 @@ export const THEMES = [
   T('pray', '🕌', '祈りの建築', 'siemreap luangprabang paro delhi samarkand istanbul casablanca barcelona athens rome abudhabi bamako moscow'),
   T('silk', '🐫', 'シルクロード', 'xian almaty tashkent samarkand baku tbilisi yerevan istanbul beirut venice'),
   T('siberia', '🚂', 'ロシア大横断', 'vladivostok yakutsk irkutsk novosibirsk moscow stpetersburg'),
+  T('africa', '🥁', 'アフリカの鼓動', 'dakar bamako abidjan accra lome lagos luanda addisababa kigali windhoek marrakech'),
   T('music', '🎶', '音楽の旅', 'neworleans havana lagos accra vienna warsaw sal rio buenosaires bali lisbon'),
 ];
 

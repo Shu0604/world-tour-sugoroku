@@ -3,7 +3,7 @@
 限られた予算で世界一周に挑む、3D地球儀のすごろくゲームです。名所をめぐり、出会いとハプニングを乗りこえ、思い出をたくさん持ち帰った人の勝ちです。
 1人旅、2人対戦（1台を交代で操作）、コンピューター対戦（よわい・ふつう・つよい）で遊べます。
 
-行き先は150を超える街。実在する直行便2,456路線と、鉄道・バス・船128本でつながっています。
+行き先は150を超える街。実在する直行便2,464路線と、鉄道・バス・船128本でつながっています。
 地球は、実測の海岸線と標高のデータから描いています。街の風景、乗り物、BGM、効果音もコードで生成し、画像・音声・3Dモデルのファイルは使っていません。画面のアイコンも、照明と影をつけた立体模型をその場で描いています。
 
 **ブラウザで遊ぶ：<https://shu0604.github.io/world-tour-sugoroku/>**
@@ -67,7 +67,7 @@ iPhone は iOS 16.4 以降が必要です。この起動方法では、同じ Wi
 
 ### 目的地
 
-- 50日の旅では5つ、100日の旅では9つ。世界を片方向に1周する順に、決まった日に1つずつ発表されます。早く着いたら、次の発表まで自由に過ごせます。
+- 50日の旅では5つ、100日の旅では9つ。世界を片方向に1周する順に、決まった日に1つずつ発表されます。早く着いたら、次の発表まで自由に過ごせます。東回りと西回りは、遊ぶたびに入れ替わります。
 - 世界中の街から抽選で選ばれます。たいていは乗りつぎが必要です。何回乗りつぐか、どの街を通るかは表示されません。地球儀と各地の路線を手がかりに、道すじを考えます。
 - 2人のときは、先に着いた人が賞金をもらい、間に合わなかった人は違約金1万円を払います。1人旅では、期限に遅れると違約金がかかり、賞金が半分になります。
 - 残り9日（50日コースは7日）を切ると、最後の目的地が東京になります。東回りか西回りで「一周」を100%にして着けば、世界一周達成です。
@@ -121,9 +121,17 @@ iPhone は iOS 16.4 以降が必要です。この起動方法では、同じ Wi
 | 1日の費用 | 30人の平均で9,768円、中央値7,604円（[ぱんとれ](https://pancake-trail.site/article/pantre-developer/8589/)） | 食費・宿・街の交通費で1万円 |
 | 3か月の総額 | 約10,000〜20,000ドル（[AirTreks](https://airtreks.com/ready/how-much-does-an-rtw-trip-cost)） | 100日で200万円 |
 
+## 出来事のもとにした体験記
+
+出来事の一部は、旅行者が書いた体験記を参考に、場所や結末を変えて作りました。文章の引用ではありません。
+
+- 人に助けられた話：[Jessie on a Journey](https://jessieonajourney.com/inspiring-travel-stories-kindness-of-strangers/)
+- 失敗談：[What's Dave Doing](https://whatsdavedoing.com/?p=2716)、[AFAR 編集部](https://www.afar.com/magazine/14-times-travel-went-really-really-wrong-for-afar-staffers)、[Roaming Around the World](https://www.roamingaroundtheworld.com/our-top-20-worst-travel-moments-of-2015/)
+- 西アフリカの旅：[Barefoot Backpacker](https://barefoot-backpacker.com/backpacking-in-west-africa/)、[Go Backpacking](https://gobackpacking.com/how-to-travel-west-africa-on-a-budget/)、[Matador Network](https://matadornetwork.com/read/traveled-overland-morocco-senegal-heres-saw)、[Evening Standard](https://ca.finance.yahoo.com/news/solo-trip-senegal-sierra-leone-180000051.html)
+
 ## データについて
 
-- 直行便と航空会社は、Wikipedia英語版の各空港の記事にある就航表（2026年12月17日取得、[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)）をもとにしています。原則として両方の空港の記事に載っている便だけを使い、片方にしかない24区間は手作業で加えました。`src/air.js` も同じ条件で利用してください。
+- 直行便と航空会社は、Wikipedia英語版の各空港の記事にある就航表（2026年12月17日取得、[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)）をもとにしています。原則として両方の空港の記事に載っている便だけを使い、片方にしかない24区間は手作業で加えました。西アフリカなどの8区間は FlightConnections（2026年12月17日更新の表示）で確認して足しました。`src/air.js` も同じ条件で利用してください。
 - 地球の海岸線・湖・植生の色味・都市の人口は [Natural Earth](https://www.naturalearthdata.com/)、標高と水深は米国海洋大気庁（NOAA）の ETOPO5 です。どちらもパブリックドメインです。
 - 各路線に表示する航空会社は、代表的な最大4社です。
 - 飛行時間は距離と偏西風から計算しています。鉄道・バス・船の時間は実際の目安ですが、一部を除いて時刻表と照合していません。
@@ -135,10 +143,10 @@ iPhone は iOS 16.4 以降が必要です。この起動方法では、同じ Wi
 | ファイル | 内容 |
 |---|---|
 | `src/cities.js` | 154の行き先 |
-| `src/air.js` | 直行便2,456路線と航空会社248社 |
+| `src/air.js` | 直行便2,464路線と航空会社248社 |
 | `src/data.js` | 鉄道・バス・船、乗り物の数値、持ち物、旅のスタイル、観光、資金かせぎ、宿、テーマ旅、秘境 |
 | `src/sights.js` | 各都市の見どころ |
-| `src/events.js` | 102種の出来事 |
+| `src/events.js` | 124種の出来事 |
 | `src/game.js` | 進行ルール、思い出の計算、称号（画面に依存しない） |
 | `src/cpu.js` | コンピューターの考え方と強さ |
 | `src/geo.js` | 球面上の航路計算 |

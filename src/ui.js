@@ -175,7 +175,7 @@ export function createUI(globe, audio) {
         ${ice ? '' : act('work', '資金かせぎ', [['q', canWork(s) ? '働く・ライブ' : 'また次の街で']], !canWork(s))}
         ${act('card', `持ち物 ${s.cards.length}`, [['q', s.half || s.charter ? '使用中：' + [s.half && 'クーポン', s.charter && '小型機'].filter(Boolean).join('・') : s.cards.map(k => CARDS[k].icon).join(' ') || '保険に入れる']])}
         ${CASINO.has(c.id) ? act('casino', 'カジノ', [['q', `あと${MAX_PLAYS - (s.did.casino || 0)}回`]], (s.did.casino || 0) >= MAX_PLAYS || s.money < 10000) : ''}
-      </div><button class="btn gap" data-a="go">${ice ? '船に戻って出発する' : `行き先を選ぶ<small>${deps.length}都市へ直行</small>`}</button></div>`);
+      </div><button class="btn gap" data-a="go" ${ice && free && !s.seen.antarctica ? 'disabled' : ''}>${ice && free && !s.seen.antarctica ? '上陸をすませたら出発できる' : ice ? '船に戻って出発する' : `行き先を選ぶ<small>${deps.length}都市へ直行</small>`}</button></div>`);
     paint(s);
     const r = await Promise.race([press('[data-a],[data-sale]').then(b => b.dataset.sale ? { pick: b.dataset.sale } : { a: b.dataset.a, s: +b.dataset.s }), picked]);
     globe.onPick = null;
@@ -325,7 +325,7 @@ export function createUI(globe, audio) {
       G = g; applyPace(false); const D = G.dest, s = by || G.players.find(p => !p.result); if (!D) return;
       status(s, { dest: null }); drawHud(s); hud.querySelector('.dest')?.remove();
       const c = CITY[D.to], first = G.leg === 1 && !D.final, act = G.players.filter(p => !p.result);
-      show(`<div class="turn" style="--c:#ff7466"><small>${D.final ? '旅も大詰め' : first ? '最初の目的地は' : `${G.leg}つ目の目的地は`}</small><h2 class="slot">？？？</h2><div class="after" hidden></div></div>`);
+      show(`<div class="turn" style="--c:#ff7466"><small>${D.final ? '旅も大詰め' : first ? `今回は${G.dir > 0 ? '東' : '西'}回り。最初の目的地は` : `${G.leg}つ目の目的地は`}</small><h2 class="slot">？？？</h2><div class="after" hidden></div></div>`);
       const el = panel.querySelector('.slot'); if (!D.final) for (let i = 0; i < 14; i++) { el.textContent = CITIES[Math.floor(Math.random() * CITIES.length)].name; audio.play('step'); await wait(50 + i * 9); }
       el.textContent = `${c.name}${D.final ? 'へ帰ろう！' : '！'}`; audio.play('goal'); status(s); globe.focusCity(D.to, 2.7);
       const box = panel.querySelector('.after'); box.hidden = false;
