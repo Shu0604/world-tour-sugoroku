@@ -179,7 +179,7 @@ export const findRoute = (a, b, mode) => FROM[a].find(r => r.mode === mode && (r
 // 便が少ない空港。次の便まで余計に待つ
 export const FEW = new Set(['easter', 'galapagos', 'paro', 'longyearbyen', 'yellowknife', 'antananarivo', 'palau', 'noumea', 'uluru', 'victoriafalls', 'seychelles', 'samarkand', 'tahiti', 'luangprabang', 'ushuaia', 'yakutsk', 'sal', 'bamako', 'windhoek', 'guam']);
 // 秘境ボーナス
-export const RARE = { antarctica: 800, easter: 50, galapagos: 45, longyearbyen: 40, paro: 35, antananarivo: 35, yellowknife: 30, yakutsk: 30, palau: 25, uluru: 25, ushuaia: 25, victoriafalls: 25, tahiti: 25, seychelles: 25, sal: 25, windhoek: 25, noumea: 20, kilimanjaro: 20, kigali: 20, manaus: 20, bamako: 20 };
+export const RARE = { antarctica: 300, easter: 50, galapagos: 45, longyearbyen: 40, paro: 35, antananarivo: 35, yellowknife: 30, yakutsk: 30, palau: 25, uluru: 25, ushuaia: 25, victoriafalls: 25, tahiti: 25, seychelles: 25, sal: 25, windhoek: 25, noumea: 20, kilimanjaro: 20, kigali: 20, manaus: 20, bamako: 20 };
 // カジノのある街
 export const CASINO = new Set(['macau', 'lasvegas', 'singapore', 'nice', 'sydney', 'johannesburg', 'manila', 'lisbon', 'seoul', 'london', 'melbourne', 'saopaulo', 'buenosaires', 'cairo', 'berlin']);
 

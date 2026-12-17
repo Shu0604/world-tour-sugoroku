@@ -185,7 +185,7 @@ svg.i{width:1.25em;height:1.25em;fill:currentColor;vertical-align:-.25em;flex:no
 .ev .fx{justify-content:center;font-size:15.5px;margin:-4px 0 16px}
 .ev .acts{text-align:left}.ev .acts .fx{margin:0;font-size:12px;justify-content:flex-end}
 .ev .chose{font-size:12px;color:var(--sub);margin-bottom:4px}
-.ev.big{background:linear-gradient(180deg,rgba(232,72,63,.30),rgba(232,72,63,0) 60%)}.bigl{display:inline-block;background:#e8483f;color:#fff;font-weight:700;font-size:13px;padding:1px 14px;border-radius:3px}
+.ev p{word-break:auto-phrase}.ev.grand{background:linear-gradient(180deg,rgba(240,190,70,.38),rgba(90,170,220,.14) 45%,transparent 75%)}.ev.grand .bigl{background:#b8860b}.ev.grand .gk{margin:10px 0 14px;font-size:30px;font-weight:800;color:#c98a00}.ev.big{background:linear-gradient(180deg,rgba(232,72,63,.30),rgba(232,72,63,0) 60%)}.bigl{display:inline-block;background:#e8483f;color:#fff;font-weight:700;font-size:13px;padding:1px 14px;border-radius:3px}
 .cas .seg{margin-bottom:4px}.ev p.res.up{color:var(--good);font-size:19px}.ev p.res.dn{color:var(--bad);font-size:19px}.spin{animation:spin .42s linear 3}@keyframes spin{to{transform:rotate(360deg)}}
 .arr .big{height:100px;display:grid;place-items:center}.arr .stamp{scale:1.3}
 .notes{list-style:none;padding:9px 0;margin:0 0 14px;font-size:13px;font-weight:600;border-block:1px solid var(--line);line-height:1.8}

@@ -10,9 +10,11 @@ export const FOOD = 5000;      // 1日の食費と雑費（ふつうの宿代こ
 const COLLAPSE = { hours: 72, money: 40000, hp: 50 };
 export const REST = { hours: 24 }, LANDING = { hours: 144, hp: 12, k: 300 };
 export const TAX = 5000, MAX_QUESTS = 2, CHARTER = { km: 7000, fare: 60000 };
-export const FINE = 30000, MAX_ACTS = 3, TIRED = 30, DEST_K = 80, QUEST_K = 45, MEET_K = 20, LAP_K = 600;
+export const FINE = 30000, MAX_ACTS = 3, TIRED = 30, DEST_K = 150, QUEST_K = 45, MEET_K = 20, LAP_K = 600;
+/** 七つの大陸すべてに立った人への特別な思い出 */
+export const grandK = s => 300 + s.limit / 24 * 15;
 // 借金。LIMIT まで借りられ、1日1%の利息がつく。旅の終わりに残っていると、1万円ごとに思い出が減る
-export const DEBT = { limit: 300000, rate: .01, k: 12 };
+export const DEBT = { limit: 200000, rate: .01, k: 12 };
 const r100 = x => Math.round(x / 100) * 100, r1 = x => Math.round(x * 10) / 10, r1k = x => Math.round(x / 1000) * 1000;
 
 /** players: [{name, cpu: 0〜3（0は人間）}] */
@@ -29,7 +31,7 @@ function newState({ name, cpu }, i, days) {
 }
 export const daysLeft = s => Math.max(0, s.hours / 24);
 /** いま払える額。所持金と、まだ借りられる額 */
-export const purse = s => s.money + DEBT.limit;
+export const purse = s => s.money + DEBT.limit + (s.tab || 0);
 export const elapsed = s => s.limit - s.hours;
 export const utcNow = s => START_UTC + elapsed(s) * 3600e3;
 /** その街の現地時刻（標準時）。UTCとして読む Date を返す */
@@ -122,7 +124,7 @@ export function departures(s) {
     const add = o => {
       if (!o.free) o.fare = r100(o.fare * (s.half ? .5 : 1) * (s.job === 'backpacker' ? .8 : 1));
       o.per = perSquare(r.mode, o.ride); o.n = Math.max(2, Math.round(o.ride / o.per)); o.par = Math.floor(o.n / 3.5) + 1; o.km = km; o.path = path; o.mode = r.mode;
-      o.total = r1(o.ride + o.wait); o.ok = !o.fare || o.fare <= purse(s); map.get(to).options.push(o);
+      o.total = r1(o.ride + o.wait); o.later = to === 'antarctica' && !s.tab; o.ok = !o.fare || o.later || o.fare <= purse(s); map.get(to).options.push(o);
     };
     if (r.mode === 'plane') {
       const few = FEW.has(to) || FEW.has(s.city);
@@ -186,7 +188,7 @@ export const worth = (e, money = 1000000) => ((e.m || 0) + (e.p ? Math.max(0, mo
 export function preview(s, choice) {
   if (choice.outcomes.length > 1) {
     const best = choice.outcomes.reduce((a, b) => worth(b[2], s.money) > worth(a[2], s.money) ? b : a), bad = choice.outcomes.reduce((a, b) => worth(b[2], s.money) < worth(a[2], s.money) ? b : a);
-    return { chance: Math.round(best[0] * 100), k: best[2].k || 0, up: cash(s, best[2]), down: cash(s, bad[2]) };
+    return { chance: Math.round(best[0] * 100), k: best[2].k || 0, up: cash(s, best[2]), down: cash(s, bad[2]), dh: bad[2].h < 0 ? bad[2].h : 0, dt: Math.min(0, bad[2].t || (bad[2].d || 0) * 24), ill: !!bad[2].ill };
   }
   const e = choice.outcomes[0][2];
   return { m: cash(s, e), t: e.t || (e.d || 0) * 24, h: e.h || 0, s: e.s || 0, mi: e.mi || 0, k: e.k || 0 };
@@ -239,6 +241,7 @@ async function travel(s, dep, opt, award, biz, io, rnd) {
   const t = { from, to: dep.to, mode: opt.mode, n: opt.n, per: opt.per, km: opt.km, pos: 0, path: opt.path, goal: dep.goal, squares: makeSquares(opt.n, rnd), name: opt.name, code: opt.code, color: opt.color, lcc: opt.lcc, par: opt.par, ride: opt.ride, rolls: 0, late: 0, award, biz };
   const where = [opt.mode, ...(opt.mode === 'rail' || opt.mode === 'bus' ? ['land'] : [])];
   const fare = (award ? r100(TAX * s.fx) : opt.fare) + (biz === 'yen' ? bizFee(s, opt) : 0);
+  if (opt.later) s.tab = Math.min(fare, Math.max(0, fare - s.money) + 150000); // 後払いにした船賃のぶん、借りられる額が広がる
   s.money -= fare; s.half = s.charter = false;
   if (award) s.miles[opt.al] -= opt.need;
   if (biz === 'mile') s.miles[opt.al] -= upNeed(opt.km);
@@ -387,7 +390,7 @@ export function gamble(s, kind, bet, rnd = Math.random) {
 
 // ── 目的地 ── 全員共通。だれも直行便では行けない街を選び、世界をひと回りする順に出していく
 /** 残りがこの日数を切ったら、最後の目的地が東京になる。一周のゴールはそれから */
-export const finalDays = G => G.days <= 60 ? 15 : 20;
+export const finalDays = G => G.days <= 60 ? 10 : 13;
 const shift = (a, b, dir) => (((CITY[b].lon - CITY[a].lon) * dir) % 360 + 360) % 360;
 function finale(G) { G.dest = { to: HOME, prize: 0, final: true, hops: 0 }; for (const p of G.players) p.ending = true; }
 export function newDest(G, rnd, by) {
@@ -461,6 +464,7 @@ async function playTurn(G, s, io, rnd) {
       }
       await io.arrive(s, isNew, settleQuests(s), more, G);
       if (hit) await io.dest(G, s);
+      if (!s.flags.grand && continentsOf(s).length === 7) { s.flags.grand = true; note(s, '🌍', '七つの大陸すべてに立った'); await io.grand(s, grandK(s)); }
       await collapseCheck(s, io);
       if (failed(s)) return over(failed(s));
       const rival = G.players.find(p => p !== s && !p.result && p.city === s.city && s.city !== HOME);
@@ -514,7 +518,7 @@ export function score(s) {
     ['観光', '見た名所と体験', `${spots}か所`, P.sight],
     ['観光', 'テーマ旅', won.length ? won.map(t => `${t.name}${'★'.repeat(t.lv)}`).join('、') : 'なし', th.reduce((a, t) => a + t.bonus, 0)],
     ['都市', '訪れた都市', `${s.visited.length}都市`, (s.visited.length - 1) * CITY_K],
-    ['都市', '大陸', lands.length === 7 ? '七大陸制覇！' : `${lands.length}大陸`, (lands.length - 1) * 20 + (lands.length === 7 ? 200 : 0)],
+    ['都市', '大陸', `${lands.length}大陸`, (lands.length - 1) * 20],
     ['都市', '秘境', rare.length ? rare.map(v => CITY[v].name).join('、') : 'なし', rare.reduce((a, v) => a + RARE[v], 0)],
     ['出会い', '旅の出来事', `${s.stats.events}回`, P.hap],
     ['出会い', '道中の景色', `${P.view / 5}枚`, P.view],
@@ -522,10 +526,11 @@ export function score(s) {
     ['達成', s.versus ? '目的地に一番乗り' : '目的地に到着', `${s.dests}回`, P.dest],
     ['達成', 'たのまれごと', `${s.done}件`, P.quest],
     ['達成', '世界一周', goal ? `完遂（残り${Math.floor(daysLeft(s))}日）` : '未達成', goal ? LAP_K : 0],
+    ...(lands.length === 7 ? [['達成', '七大陸制覇', '世界のすべてに立った', grandK(s)]] : []),
     ...(s.money < 0 ? [['達成', '返せなかった借金', `${Math.ceil(-s.money / 10000)}万円`, -Math.ceil(-s.money / 10000) * DEBT.k]] : []),
   ];
   const cats = {}; for (const r of rows) cats[r[0]] = (cats[r[0]] || 0) + r[3];
-  const total = rows.reduce((a, r) => a + r[3], 0), rank = TITLES.find(t => total >= t[0] * s.limit / 2400);
+  const total = rows.reduce((a, r) => a + r[3], 0), rank = TITLES.find(t => total >= t[0] * (s.limit / 24 + 10) / 110);
   const { plane, rail, bus, ship } = s.stats, km = plane + rail + bus + ship, badges = [];
   if (lands.length === 7) badges.push('七大陸踏破');
   if (s.visited.includes('antarctica')) badges.push('南極到達');
@@ -551,10 +556,10 @@ export function winner(G) {
   return a[0] !== b[0] ? (a[0] > b[0] ? 0 : 1) : a[1] === b[1] ? -1 : a[1] > b[1] ? 0 : 1;
 }
 export const TITLES = [
-  [4600, '伝説の旅人', 'あなたの旅は、世界中の宿で語り継がれるだろう。'],
-  [3750, '世界の達人', '地球はもう、あなたの庭のようなもの。'],
-  [2850, '一流の冒険家', '計画も度胸も一級品。次は伝説を狙える。'],
-  [1600, '一人前の旅人', '旅の楽しさも厳しさも、しっかり味わった。'],
+  [4700, '伝説の旅人', 'あなたの旅は、世界中の宿で語り継がれるだろう。'],
+  [3900, '世界の達人', '地球はもう、あなたの庭のようなもの。'],
+  [2950, '一流の冒険家', '計画も度胸も一級品。次は伝説を狙える。'],
+  [1700, '一人前の旅人', '旅の楽しさも厳しさも、しっかり味わった。'],
   [-9999, '駆け足の旅人', '次はもっと寄り道してみよう。'],
 ];
 export { CITIES, REGIONS };

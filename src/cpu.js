@@ -3,14 +3,15 @@ import { CITY, FROM, RARE, THEMES, CASINO, CARDS, HOME, hopsTo } from './data.js
 import { departures, daysLeft, spot, takeOffer, worth, gamble, canAct, canWork, useCard, buyInsurance, CHARTER, purse, canBiz, canUp, bizFee, tireOf } from './game.js';
 import { routePath } from './geo.js';
 
-// sight: 観光への熱心さ  keep: 観光しても手元に残すお金  work: これより貧しければ働く  dest: 目的地をめざす強さ
+// sight: 観光への熱心さ  keep: 観光しても手元に残すお金  work: これより貧しければ働く  dest: 目的地をめざす強さ  read: 相手に先を越されそうな目的地への熱心さ  rush: 帰国を急ぐときの時間の重み
 export const LEVELS = [null,
-  { name: 'よわい', note: '気まぐれに旅する', noise: 110, sight: .35, work: 90000, pace: 26, fare: .5, hour: .3, quest: .4, rare: 0, dest: .4, theme: 0, smart: .35, keep: 60000, casino: .25, card: .4, safe: .2 },
-  { name: 'ふつう', note: '計画を立てて進む', noise: 65, sight: .6, work: 120000, pace: 30, fare: .9, hour: .5, quest: .8, rare: 15, dest: .65, theme: 12, smart: .75, keep: 110000, casino: .08, card: .65, safe: .5 },
-  { name: 'つよい', note: 'やりくり上手の旅慣れた人', noise: 10, sight: 1, work: 100000, pace: 36, fare: 1, hour: .6, quest: 1, rare: 30, dest: .6, theme: 35, smart: 1, keep: 70000, casino: 0, card: 1, safe: .9 },
+  { name: 'よわい', note: '気まぐれに旅する', noise: 170, sight: .35, work: 90000, pace: 26, fare: .5, hour: .3, quest: .4, rare: 0, dest: .5, theme: 0, smart: .35, keep: 60000, casino: .25, card: .4, safe: .2 },
+  { name: 'ふつう', note: '計画を立てて進む', noise: 90, sight: .6, work: 120000, pace: 30, fare: .9, hour: .5, quest: .8, rare: 15, dest: .8, theme: 12, smart: .75, keep: 110000, casino: .08, card: .65, safe: .5 },
+  { name: 'つよい', note: 'やりくり上手の旅慣れた人', noise: 10, sight: .7, work: 130000, pace: 36, fare: 1, hour: .6, quest: 1, rare: 30, dest: .95, theme: 35, smart: 1, keep: 100000, read: .4, rush: 1.5, casino: 0, card: 1, safe: .9 },
 ];
 const km = (a, b) => a === b ? 0 : routePath({ a, b }, 'plane', a).km;
-export const expect = (c, s) => c.outcomes.reduce((a, o) => a + o[0] * (worth(o[2], s.money) + (o[2].p === -1 ? -80 : 0)), 0);
+// いまの状態で大事なものほど重く見る。疲れていれば体力、乏しければお金、帰国が近ければ時間
+export const expect = (c, s) => c.outcomes.reduce((a, o) => { const e = o[2], weak = s.hp < 40 ? 1.4 : 0, poor = s.money < 120000 ? 1.2 : 0, late = s.ending || daysLeft(s) < 18 ? 25 : 0; return a + o[0] * (worth(e, s.money) + (e.p === -1 ? -80 : 0) + (e.h || 0) * weak + (e.ill && weak ? -25 : 0) + (e.m || 0) / 1000 * poor + ((e.d || 0) + (e.t || 0) / 24) * late); }, 0);
 export function cpuEvent(s, ev, L, rnd = Math.random) {
   if (rnd() > L.smart) return Math.floor(rnd() * ev.choices.length);
   const v = ev.choices.map(c => expect(c, s)); return v.indexOf(Math.max(...v));
@@ -46,6 +47,8 @@ export function cpuCity(s, G, L, rnd = Math.random, notes = []) {
   let deps = departures(s);
   if (s.cards.includes('half') && Math.min(...deps.map(d => d.min)) < s.money && s.money < 600000 && use('half')) deps = departures(s);
   let best = null, bv = -1e9; const hd = hopsTo(hurry || !D ? HOME : D.to), now = hd[s.city];
+  // 相手のほうがずっと近い目的地は、深追いしない
+  const gap = !hurry && D && L.read ? Math.min(...G.players.filter(p => p !== s && !p.result).map(p => hd[p.city] - now)) : 0, aim = L.dest * (gap < 0 ? L.read : 1);
   for (const d of deps) {
     if (d.to === 'antarctica') continue;
     const hub = FROM[d.to].length;
@@ -55,11 +58,11 @@ export function cpuCity(s, G, L, rnd = Math.random, notes = []) {
       let x = d.goal ? 1e6 : 0;
       if (d.to === HOME && !d.goal) x -= 400;
       if (fare > s.money) x -= (hurry ? 20 : 140) + (fare - s.money) / 1000; // 借金はなるべく避ける
-      x -= fare / 1000 * (hurry ? .4 : L.fare) + o.total * L.hour; x += rnd() * L.noise;
+      x -= fare / 1000 * (hurry ? .4 : L.fare) + o.total * (hurry ? L.rush || L.hour : L.hour); x += rnd() * L.noise;
       if (hurry) { x += adv * 2.4 + Math.min(60, hub); if (left - adv < 200) x += (now - hd[d.to]) * 90; }
       else {
         x += (d.isNew ? 45 : -50) + Math.max(-60, Math.min(60, adv)) * .4 + Math.min(60, hub) * .25;
-        x += (now - hd[d.to]) * 190 * L.dest + (D ? (km(s.city, D.to) - km(d.to, D.to)) / 300 * L.dest : 0);
+        x += (now - hd[d.to]) * 190 * aim + (D ? (km(s.city, D.to) - km(d.to, D.to)) / 300 * aim : 0);
         if (s.quests.some(q => q.to === d.to)) x += 110;
         if (d.isNew && RARE[d.to]) x += L.rare * Math.min(2, RARE[d.to] / 25);
         if (d.isNew && THEMES.some(t => t.cities.includes(d.to))) x += L.theme;
