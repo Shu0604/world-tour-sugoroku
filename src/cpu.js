@@ -21,7 +21,14 @@ export function cpuRoll(s, t, L, rnd = Math.random) {
     if (s.cards.includes('exact') && left <= 6 && left > 2) return { card: 'exact', pick: left };
     if (s.cards.includes('express') && left > 7) return { card: 'express' };
   }
-  return { n: s.hp > 50 && s.money > 150000 && left > 6 && L.smart > .5 ? 2 : 1 };
+  return {};
+}
+/** 2つの目から、止まるマスのよさと進みぐあいを見て選ぶ */
+const SQUARE = { photo: 5, card: 4, heart: 2, boost: 2.5, event: 1, delay: -5 };
+export function cpuPick(s, t, dice, L, rnd = Math.random) {
+  if (rnd() > L.smart) return Math.floor(rnd() * 2);
+  const slow = (t.n - t.pos) / 4 > t.par - t.rolls, v = dice.map(n => t.pos + n >= t.n ? 4 : n * (slow ? 1.6 : .5) + (SQUARE[t.squares[t.pos + n]] || 0) + (t.squares[t.pos + n] === 'heart' && s.hp < 50 ? 4 : 0));
+  return v[0] >= v[1] ? 0 : 1;
 }
 const JOB_LIKE = { backpacker: 5, photo: 4, climber: 3, talker: 3, gourmet: 2, busker: 2 };
 export const cpuJob = (ids, L, rnd = Math.random) => rnd() < L.smart ? ids.reduce((a, b) => JOB_LIKE[b] > JOB_LIKE[a] ? b : a) : ids[Math.floor(rnd() * ids.length)];

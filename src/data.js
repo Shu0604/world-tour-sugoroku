@@ -210,7 +210,7 @@ export function hopsTo(to) {
 }
 // 旅の持ち物。when: city=街で使う roll=サイコロのときに使う auto=持っているだけで働く。w: 見つかりやすさ
 export const CARDS = {
-  express: { icon: '🛂', name: '優先レーン券', text: '手続きが早く進み、サイコロを3個振れる', when: 'roll', w: 5 },
+  express: { icon: '🛂', name: '優先レーン券', text: '手続きが早く進み、サイコロ3個の合計だけ進む', when: 'roll', w: 5 },
   exact: { icon: '🗺️', name: '乗りつぎ案内', text: '1〜6の好きな目で進める', when: 'roll', w: 5 },
   half: { icon: '🎫', name: '航空券クーポン', text: '次の運賃が半額', when: 'city', w: 4 },
   spa: { icon: '💊', name: '常備薬', text: '体力+60。体調不良も治る', when: 'city', w: 4 },

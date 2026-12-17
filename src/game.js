@@ -9,7 +9,6 @@ export const START_UTC = Date.UTC(2026, 11, 1, 0); // 日本時間 12月1日 9:0
 export const FOOD = 5000;      // 1日の食費と雑費（ふつうの宿代こみ）
 const COLLAPSE = { hours: 72, money: 40000, hp: 50 };
 export const REST = { hours: 24 }, LANDING = { hours: 144, hp: 12, k: 150 };
-export const DICE2 = { hp: 4, money: 3000 };   // 急ぐときの代金
 export const TAX = 5000, MAX_QUESTS = 2, CHARTER = { km: 7000, fare: 60000 };
 export const FINE = 30000, MAX_ACTS = 3, TIRED = 30, DEST_K = 50, QUEST_K = 45, MEET_K = 20, LAP_K = 300;
 const r100 = x => Math.round(x / 100) * 100, r1 = x => Math.round(x * 10) / 10, r1k = x => Math.round(x / 1000) * 1000;
@@ -210,14 +209,14 @@ async function travel(s, dep, opt, award, io, rnd) {
     if (t.pos !== prev) await io.move(s, t, prev, t.pos);
   };
   while (t.pos < t.n) {
-    const ask = await io.askRoll(s, t), use = ask.card && s.cards.includes(ask.card) ? ask.card : null, n = use === 'express' ? 3 : use ? 1 : ask.n, dice = use === 'exact' ? [ask.pick] : Array.from({ length: n }, () => 1 + Math.floor(rnd() * 6));
+    const tired = s.hp < TIRED || s.ill, ask = await io.askRoll(s, t, tired), use = ask.card && s.cards.includes(ask.card) ? ask.card : null, n = use === 'express' ? 3 : tired ? 1 : 2, dice = use === 'exact' ? [ask.pick] : Array.from({ length: n }, () => 1 + Math.floor(rnd() * 6));
     if (use) dropCard(s, use);
-    const tired = (s.hp < TIRED || s.ill) && use !== 'exact';
     t.rolls++;
-    if (!use && n === 2) { s.money -= r100(DICE2.money * s.fx); s.hp = Math.max(0, s.hp - DICE2.hp); }
     if (t.rolls > t.par) { const h = t.per * 2; t.late += h; pass(s, h, !ship); } // 予定の投数を超えると遅れる
-    await io.dice(s, t, dice, tired);
-    await step(Math.max(1, dice.reduce((a, b) => a + b) - tired)); // 疲れていると1マス少ない
+    await io.dice(s, t, dice, use);
+    // ふつうは2個振って、どちらの目で進むかを選ぶ。疲れていると1個しか振れない
+    const choose = dice.length === 2 && dice[0] !== dice[1] && Math.min(...dice) < t.n - t.pos, go = choose ? await io.pick(s, t, dice) : 0;
+    await step(dice.length === 2 ? dice[go] ?? dice[0] : dice.reduce((a, b) => a + b));
     s.hp = Math.round(s.hp);
     if (failed(s)) return failed(s);
     if (t.pos >= t.n) break;

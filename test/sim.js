@@ -2,7 +2,7 @@
 import { CITIES, CITY, ROUTES, FROM, AIRLINES, THEMES, RARE, FEW, CASINO, findRoute, HOME, hopsTo } from '../src/data.js';
 import { EVENTS } from '../src/events.js';
 import { newGame, run, score, winner, flightHours, daysLeft, departures, spot } from '../src/game.js';
-import { LEVELS, cpuCity, cpuEvent, cpuRoll, cpuJob } from '../src/cpu.js';
+import { LEVELS, cpuCity, cpuEvent, cpuRoll, cpuPick, cpuJob } from '../src/cpu.js';
 import { SIGHTS } from '../src/sights.js';
 import { routePath } from '../src/geo.js';
 const out = globalThis.print || console.log;
@@ -48,7 +48,8 @@ const io = G => {
     save: nop, turn: async (G, s) => { G.low[s.i] = Math.min(G.low[s.i], s.money); }, finish: nop, depart: nop, dice: cnt('roll'), move: nop, square: cnt('square'), eventResult: nop, collapse: cnt('collapse'), cityResult: async (s, t) => { G.n[t]++; }, meet: cnt('meet'), fine: cnt('fine'), arrive: nop,
     dest: async () => { G.n.dest++; if (!G.dest || G.dest.final) return; const act = G.players.filter(p => !p.result), m = Math.min(...act.map(p => hopsTo(G.dest.to)[p.city])); ok(m >= 2, '直行で行ける目的地 ' + G.dest.to); hist[G.dest.hops] = (hist[G.dest.hops] || 0) + 1; },
     job: async (G, s, ids) => s.cpu ? cpuJob(ids, L(s)) : ids[0],
-    askRoll: async (s, t) => s.cpu ? cpuRoll(s, t, L(s)) : { n: 1 }, event: async (s, e) => { G.n.event++; if (e.big) G.n.big++; return s.cpu ? cpuEvent(s, e, L(s)) : Math.floor(Math.random() * e.choices.length); }, city: async s => s.cpu ? cpuCity(s, G, L(s)) : lazyCity(s, G),
+    pick: async (s, t, d) => s.cpu ? cpuPick(s, t, d, L(s)) : d[0] > d[1] ? 0 : 1,
+    askRoll: async (s, t) => s.cpu ? cpuRoll(s, t, L(s)) : {}, event: async (s, e) => { G.n.event++; if (e.big) G.n.big++; return s.cpu ? cpuEvent(s, e, L(s)) : Math.floor(Math.random() * e.choices.length); }, city: async s => s.cpu ? cpuCity(s, G, L(s)) : lazyCity(s, G),
   };
 };
 const hist = {};
