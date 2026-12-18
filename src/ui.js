@@ -1,7 +1,7 @@
 // 画面表示と入力。game.js の進行役 (io) を実装する。
 import { CITIES, CITY, MODES, REGIONS, AIRLINES, ALLIANCES, RARE, THEMES, THEME_BONUS, CONTINENTS, CASINO, HOME, CARDS, MAX_CARDS, INSURANCE, JOBS, LODGE, GIGS } from './data.js';
 import { EVENTS } from './events.js';
-import { departures, kmOf, lap, preview, worth, restCost, spot, spotsOf, gigPay, actsLeft, canAct, canWork, poorLine, score, winner, daysLeft, elapsed, localTime, utcNow, START_UTC, takeOffer, isElite, themeProgress, continentsOf, START, budget, FOOD, FINE, MAX_ACTS, CITY_K, LAP_K, DEST_K, QUEST_K, REST, canBiz, canUp, purse, canPay, DEBT, upNeed, bizFee, tireOf, TAX, MAX_QUESTS, gamble, BETS, MAX_PLAYS, useCard, buyInsurance, TIRED, finalDays, stops, nextAt } from './game.js';
+import { rareK, rareTour, departures, kmOf, lap, preview, worth, restCost, spot, spotsOf, gigPay, actsLeft, canAct, canWork, poorLine, score, winner, daysLeft, elapsed, localTime, utcNow, START_UTC, takeOffer, isElite, themeProgress, continentsOf, START, budget, FOOD, FINE, MAX_ACTS, CITY_K, LAP_K, DEST_K, QUEST_K, REST, canBiz, canUp, purse, canPay, DEBT, upNeed, bizFee, tireOf, TAX, MAX_QUESTS, gamble, BETS, MAX_PLAYS, useCard, buyInsurance, TIRED, finalDays, stops, nextAt } from './game.js';
 import { LEVELS, cpuCity, cpuEvent, cpuRoll, cpuJob } from './cpu.js';
 import { paintScene } from './scene.js';
 
@@ -101,7 +101,7 @@ export function createUI(globe, audio) {
       t = '旅の目標'; const lands = continentsOf(s);
       body = `<h3>訪れた大陸　${lands.length}　<em>アジアの次から1つ+20</em></h3><div class="chips">${CONTINENTS.filter(k => k !== '南極' || lands.includes(k)).map(k => `<span class="${lands.includes(k) ? 'got' : ''}">${k}</span>`).join('')}</div>
       <h3>テーマ旅　<em>その街を1か所でも観光すると進む</em></h3><div class="themes">${themeProgress(s).map(t => `<article class="${t.lv ? 'on' : ''}"><header><span>${t.icon}</span><b>${t.name}</b><i>${'★'.repeat(t.lv)}${'☆'.repeat(3 - t.lv)}</i></header><div class="bar"><span style="width:${Math.min(100, t.n / t.steps[2] * 100)}%"></span></div><small>${t.n}都市　${t.lv < 3 ? `次は${t.steps[t.lv]}都市で思い出+${THEME_BONUS[t.lv]}` : `達成！ 思い出+${t.bonus}`}</small><p>${t.cities.filter(c => known(s, c)).map(c => `<span class="${s.gold.includes(c) ? 'got' : s.visited.includes(c) ? 'half' : ''}">${CITY[c].name}</span>`).join('')}</p></article>`).join('')}</div>
-      <h3>秘境　<em>着くだけで大きな思い出</em></h3><div class="chips">${Object.entries(RARE).filter(([c]) => known(s, c)).map(([c, v]) => `<span class="${s.visited.includes(c) ? 'got' : ''}">${CITY[c].name} +${v}</span>`).join('')}</div>
+      <h3>秘境　${rareTour(s).n}か所　<em>着くだけで大きな思い出。${rareTour(s).next ? `${rareTour(s).next[0]}か所めぐると、まとめて+${rareTour(s).next[1]}` : 'めぐり尽くした！'}</em></h3><div class="chips">${Object.entries(RARE).filter(([c]) => known(s, c)).map(([c]) => `<span class="${s.visited.includes(c) ? 'got' : ''}">${CITY[c].name} +${rareK(s, c)}</span>`).join('')}</div>
       <h3>マイル　<em>同じ連合でためると特典航空券に</em></h3><div class="miles">${Object.entries(ALLIANCES).map(([k, a]) => `<div style="--c:${a.color}"><b>${a.name}</b><strong>${s.miles[k].toLocaleString()}</strong><small>${(isElite(s, k) ? '上級会員：機内の疲れ4割減' : `上級会員まで ${Math.max(0, 10000 - s.flown[k]).toLocaleString()}マイル`) + '　特典は4,000マイルから'}</small></div>`).join('')}</div>
       <h3>たのまれごと　${s.quests.length}／${MAX_QUESTS}</h3>${s.quests.length ? `<ul class="quests">${s.quests.map(q => `<li>${questLine(s, q)}</li>`).join('')}</ul>` : '<p class="none">なし。街で声をかけられたら引き受けられる。</p>'}`;
     } else if (kind === 'hand') {
@@ -124,7 +124,7 @@ export function createUI(globe, audio) {
       body = `<div class="sets"><button data-set="mute">音：${audio.muted ? 'オフ' : 'オン'}</button><button data-set="speed">動きの速さ：${speed > 1 ? 'はやい' : 'ふつう'}</button><button data-set="log">旅の記録</button><button data-set="quit">中断してタイトルへ</button></div>
       <div class="help"><h3>めざすこと</h3><ul><li>予算${G ? `${man(budget(G.days))}で` : 'を持って'}${CITY[HOME].name}を出発し、${G ? G.days : START.days}日のうちに地球を一周して帰ってくる。</li><li>勝敗を決めるのはお金ではなく<b>思い出</b>。世界一周をやりとげた人どうしなら、思い出の多い人の勝ち。やりとげたのが1人だけなら、その人の勝ち。</li><li>残ったお金は思い出にならない。帰りの旅費だけ気をつけて、うまく使い切ろう。借金を残して終わると、思い出が減る。</li></ul>
       <h3>1回の番</h3><ul><li><b>① 街ですごす</b>：観光・宿・資金かせぎから、合わせて${MAX_ACTS}つまで。何もせず出発してもいい。</li><li><b>② 出発</b>：行き先と便を選び、サイコロで進む。次の街に着いたら番が終わる。</li><li>2人のときは、<b>旅の日付が進んでいない人</b>が次に動く。早い便で動けば続けて番が回ることもあり、街でゆっくりすると相手が先に進む。</li></ul>
-      <h3>🌟 思い出の増やし方</h3><ul><li><b>観光</b>：どの街にも、街歩き・名所・特別な体験の3つがある。半日から2日かけて、ゆっくり味わう。手間とお金がかかるものほど心に残る。</li><li><b>出来事</b>：うれしい出会いも、つらいトラブルも、あとで旅の話になる。</li><li><b>たのまれごと</b>：手紙を届けたり、代わりに名所を見てきたり。果たすと思い出+${QUEST_K}とお礼。</li><li><b>訪れた街</b>は1つ+${CITY_K}。大陸、秘境、テーマ旅でも増える。<b>世界一周</b>の達成は+${LAP_K}。</li></ul>
+      <h3>🌟 思い出の増やし方</h3><ul><li><b>観光</b>：どの街にも、街歩き・名所・特別な体験の3つがある。半日から2日かけて、ゆっくり味わう。手間とお金がかかるものほど心に残る。</li><li><b>出来事</b>：うれしい出会いも、つらいトラブルも、あとで旅の話になる。</li><li><b>たのまれごと</b>：手紙を届けたり、代わりに名所を見てきたり。果たすと思い出+${QUEST_K}とお礼。</li><li><b>訪れた街</b>は1つ+${CITY_K}。大陸、秘境、テーマ旅でも増える。秘境は2か所、3か所とめぐるほど、まとめて大きな思い出になる。</li><li><b>物価</b>：宿・観光・食費は街の物価しだい。安い街では同じ予算で長く楽しめ、高い街では財布がすぐ軽くなる。<b>世界一周</b>の達成は+${LAP_K}。</li></ul>
       <h3>🎯 目的地</h3><ul><li>50日の旅では5つ、100日の旅では9つ。世界を片方向に1周する順に、決まった日に1つずつ発表される。早く着いたら、次の発表まで自由に過ごせる。</li><li>世界中の街から抽選で選ばれる。たいていは乗りつぎが必要。何回乗りつぐか、どの街を通るかは表示されない。地球儀の位置と各地の路線を手がかりに、自分で道すじを見つけよう。</li><li>2人のときは、先に着いた人が賞金と思い出+${DEST_K}。間に合わなかった人は違約金${yen(FINE)}。1人旅では、期限に遅れると違約金がかかり、賞金は半分になる。</li><li>残り${G ? finalDays(G) : 9}日を切ると、最後の目的地が${CITY[HOME].name}になる。東か西へ回り続け、「一周」を100%にして着けば世界一周達成。</li></ul>
       <h3>💴 やりくり</h3><ul><li>食費や宿代、街での交通費などで1日${yen(FOOD)}かかる。</li><li>足りなくなったら、手伝い仕事・路上ライブ・露店でかせぐ。カジノのある街では、運だめしもできる。</li><li>6万円（帰国のときは15万円）より少なければ、回数に関係なく続けて働ける。</li><li><b>借金</b>：お金が足りなくても、${man(DEBT.limit)}まで借りて旅を続けられる（カジノには使えない）。利息は1日${DEBT.rate * 100}%。かせいだお金や賞金が入ると、自動で返済になる。旅の終わりに残っていると、1万円ごとに思い出−${DEBT.k}。</li></ul>
       <h3>🤒 体力とトラブル</h3><ul><li>移動や観光で体力が減る。${TIRED}を切るか、体調を崩すと、進むマスが1つ減る。体調不良のあいだは観光の思い出も減る。宿や常備薬で治そう。</li><li>体力が0になると入院し、3日と4万円を失う。</li><li>海外旅行保険（${yen(INSURANCE)}）に入っておくと、盗難・病気・紛失で1万円以上かかったとき、1回だけ全額が戻る。</li></ul>
@@ -155,7 +155,7 @@ export function createUI(globe, audio) {
   const cityHead = s => { const c = CITY[s.city], n = localTime(s); return `<div class="view"${G?.players.length > 1 ? ` style="border-top:4px solid ${pc(s)}"` : ''}><canvas></canvas><div class="cap"><span class="iata">${c.code}</span><div><h2>${c.name}</h2><p>${c.en}　${tag(c.region)}</p></div><time>${clock(n)}<small>${date(n)}</small></time></div></div>`; };
   const paint = s => paintScene(panel.querySelector('.view canvas'), CITY[s.city], localTime(s));
   async function cityMenu(s) {
-    io.save(G); drawHud(s); audio.region(CITY[s.city].region);
+    io.save(G); drawHud(s); audio.travel(null); audio.region(CITY[s.city].region); { const h = localTime(s).getUTCHours(); audio.mood(h >= 21 || h < 5, !!G.dest?.final); }
     if (s.cpu) return cpuMenu(s);
     const c = CITY[s.city], deps = departures(s), ice = c.id === 'antarctica';
     status(s); globe.showOptions(deps); globe.focusCity(s.city, 2.45);
@@ -166,7 +166,7 @@ export function createUI(globe, audio) {
     const at = nextAt(G), hint = !D ? (at === null ? '🧭 目的地はすべて回り終えた。帰国の日まで、旅を楽しもう' : `🧭 次の目的地は${Math.floor(at / 24) + 1}日目に発表。それまで自由に旅をしよう（${G.dir > 0 ? '東' : '西'}へ進む）`) : D.final ? (lap(s) > .97 ? `🏁 世界一周はほぼ達成。${CITY[HOME].name}へ帰ればゴール！` : `🏁 最後の目的地は${CITY[HOME].name}。${s.wind < 0 ? '西' : '東'}回りで「一周」を100%にして帰ろう（いま${Math.round(lap(s) * 100)}%）`) : `🎯 目的地は${CITY[D.to].name}（${REGIONS[CITY[D.to].region].name}）${!s.versus ? `　期限あと${Math.max(0, Math.ceil((D.due - elapsed(s)) / 24))}日` : ''}`;
     show(`${cityHead(s)}<div class="pad">${hint ? `<p class="hint">${hint}</p>` : ''}${s.money < poorLine(s) && canWork(s) ? `<p class="hint poor">${s.money < 0 ? `💳 借金中。あと${man(Math.max(0, purse(s)))}まで借りられる。利息は1日${DEBT.rate * 100}%。` : '💴 予算が残りわずか。'}${man(poorLine(s))}にとどくまでは、続けて何回でも働ける。</p>` : ''}
       <h3 class="step">${c.name}の見どころ　<em>${free ? `この街であと${actsLeft(s)}つ行動できる` : '行動は済んだ。次は出発しよう'}</em></h3><div class="acts spots">
-        ${spotsOf(c.id).map((_, k) => { const S = spot(s, k); return `<button class="act${S.done ? ' seen' : ''}" data-a="sight" data-s="${k}" ${!free || S.done || !canPay(s, { type: 'sight', spot: k }) ? 'disabled' : ''}><span class="t"><small>${S.kind}</small>${S.name}</span><div class="fx">${S.done ? '<span class="mem">✓ 思い出になった</span>' : `<span class="mem">思い出+${S.k}</span><span class="dn">${dur(S.hours)}</span>${S.cost ? `<span class="dn">−${yen(S.cost)}${S.cost > s.money ? '（借金）' : ''}</span>` : ''}`}</div></button>`; }).join('')}
+        ${spotsOf(c.id).map((_, k) => { const S = spot(s, k); return `<button class="act${S.done ? ' seen' : ''}" data-a="sight" data-s="${k}" ${!free || S.done || !canPay(s, { type: 'sight', spot: k }) ? 'disabled' : ''}><span class="t"><small>${S.kind}${S.dear ? '・許可料や船代が高い' : ''}</small>${S.name}</span><div class="fx">${S.done ? '<span class="mem">✓ 思い出になった</span>' : `<span class="mem">思い出+${S.k}</span><span class="dn">${dur(S.hours)}</span>${S.cost ? `<span class="dn">−${yen(S.cost)}${S.cost > s.money ? '（借金）' : ''}</span>` : ''}`}</div></button>`; }).join('')}
       </div>
       ${o ? `<div class="offer"><small>たのまれごと</small><p>${o.story}</p>${questLine(s, o)}<button data-a="take" ${s.quests.length >= MAX_QUESTS ? 'disabled' : ''}>${s.quests.length >= MAX_QUESTS ? '手いっぱい' : '引き受ける'}</button></div>` : ''}
       ${sale ? `<button class="offer sale" data-sale="${sale.d.to}"><small>本日の割引</small><b>${CITY[sale.d.to].name}行き ${yen(sale.x.fare)}</b><small>${sale.x.name}　通常${yen(sale.x.full)}</small></button>` : ''}
@@ -175,7 +175,7 @@ export function createUI(globe, audio) {
         ${ice ? '' : act('work', '資金かせぎ', [['q', canWork(s) ? '働く・ライブ' : 'また次の街で']], !canWork(s))}
         ${act('card', `持ち物 ${s.cards.length}`, [['q', s.half || s.charter ? '使用中：' + [s.half && 'クーポン', s.charter && '小型機'].filter(Boolean).join('・') : s.cards.map(k => CARDS[k].icon).join(' ') || '保険に入れる']])}
         ${CASINO.has(c.id) ? act('casino', 'カジノ', [['q', `あと${MAX_PLAYS - (s.did.casino || 0)}回`]], (s.did.casino || 0) >= MAX_PLAYS || s.money < 10000) : ''}
-      </div><button class="btn gap" data-a="go" ${ice && free && !s.seen.antarctica ? 'disabled' : ''}>${ice && free && !s.seen.antarctica ? '上陸をすませたら出発できる' : ice ? '船に戻って出発する' : `行き先を選ぶ<small>${deps.length}都市へ直行</small>`}</button></div>`);
+      </div><button class="btn gap" data-a="go">${ice ? (s.seen.antarctica ? '船に戻って出発する' : '上陸せずに船で戻る') : `行き先を選ぶ<small>${deps.length}都市へ直行</small>`}</button></div>`);
     paint(s);
     const r = await Promise.race([press('[data-a],[data-sale]').then(b => b.dataset.sale ? { pick: b.dataset.sale } : { a: b.dataset.a, s: +b.dataset.s }), picked]);
     globe.onPick = null;
@@ -351,7 +351,7 @@ export function createUI(globe, audio) {
       await hold(s, 2600);
     },
     async depart(s, t) {
-      drawHud(s); globe.beginTravel(t); audio.play(t.mode);
+      drawHud(s); globe.beginTravel(t); audio.play(t.mode); audio.travel(t.mode);
       travelPanel(s, t, `<div class="say">${t.name}で${CITY[t.to].name}へ！</div>`, true);
       await globe.move(t, 0, 0.0001); await wait(450);
     },
@@ -396,7 +396,7 @@ export function createUI(globe, audio) {
     },
     async arrive(s, isNew, q, more) {
       globe.endTravel(); globe.addTrail(s.trail[s.trail.length - 1], pc(s)); status(s, { targets: new Set(), pick: null });
-      drawHud(s); audio.play('arrive'); globe.focusCity(s.city, 2);
+      drawHud(s); audio.travel(null); audio.region(CITY[s.city].region); audio.play('arrive'); globe.focusCity(s.city, 2);
       const c = CITY[s.city], L = s.last, n = [];
       if (L.late) n.push(['dn', `予定より${dur(L.late)}遅れて到着`]); else if (L.saved) n.push(['up', `早く着いて、ゆっくり眠れた。体力+${2 * L.saved}`]); else n.push(['q', '定刻どおりに到着']);
       n.unshift(...(isNew ? [['mem', `新しい街に到着。思い出+${CITY_K}${more.eat ? `、名物を味わって+${more.eat}` : ''}`]] : []));
@@ -406,7 +406,9 @@ export function createUI(globe, audio) {
       if (L.elite) n.push(['up', `${ALLIANCES[L.al].name}の上級会員になった！`]);
       if (L.jet) n.push(['dn', `時差${L.jet}時間。時差ぼけで少し疲れた`]);
       if (L.dateline) n.push(['q', '日付変更線を越えた']);
-      if (isNew && RARE[c.id]) n.push(['up', `秘境に到達！ 思い出+${RARE[c.id]}`]);
+      if (isNew && RARE[c.id]) n.push(['up', `秘境に到達！ 思い出+${rareK(s, c.id)}`]);
+      if (more.tour) n.push(['up', `🧭 秘境めぐり${more.tour.n}か所め。まとめて思い出+${more.tour.k}`]);
+      if (more.poles) n.push(['up', `🧭 北の果てと南の果て、両方に立った。思い出+${more.poles}`]);
       for (const x of q.done) n.push(['mem', `${x.icon} ${x.item}を届けた。${x.thanks} 思い出+${QUEST_K}、お礼${yen(x.pay)}`]);
       for (const x of q.gone) n.push(['dn', `約束の日に間に合わなかった：${x.item}`]);
       show(`${cityHead(s)}<div class="pad ev arr"><div class="big">${stamp(c, true, s.gold.includes(c.id))}</div><h2>${isNew ? `${c.name}に着いた！` : `${c.name}に戻ってきた`}</h2><p>名物は「${c.card}」。${c.desc}</p><ul class="notes">${n.map(([k, t]) => `<li class="${k}">${t}</li>`).join('')}</ul>${okBtn(s, c.id === 'antarctica' ? '氷の大地へ' : 'つづける')}</div>`);
@@ -455,7 +457,7 @@ export function createUI(globe, audio) {
     return new Promise(res => {
       hud.hidden = panel.hidden = true; screen.hidden = false; screen.dataset.kind = 'title'; shown = null; G = null;
       globe.endTravel(); globe.hideOptions(); globe.setTrails([]); globe.setRivals([], COLORS[0]); globe.setStatus({ city: HOME, visited: new Set([HOME]), dest: null }); globe.setClock(START_UTC + 7 * 3600e3, true);
-      globe.focusCity(HOME, 3.2).then(() => { if (screen.dataset.kind === 'title' && !screen.hidden) globe.setSpin(-.05); }); layout(); audio.region('title');
+      globe.focusCity(HOME, 3.2).then(() => { if (screen.dataset.kind === 'title' && !screen.hidden) globe.setSpin(-.05); }); layout(); (audio.travel(null), audio.mood(false, false), audio.region('title'));
       const o = { mode: 'two', lv: 2, days: 50, n: ['', ''], ...load('sugoroku-setup') }; if (o.days !== 100) o.days = 50;
       const draw = () => {
         const seg = (k, list) => `<div class="seg">${list.map(([v, t, n]) => `<button data-k="${k}" data-v="${v}" aria-pressed="${String(o[k]) === String(v)}"><b>${t}</b><small>${n}</small></button>`).join('')}</div>`;
@@ -488,7 +490,7 @@ export function createUI(globe, audio) {
     return new Promise(res => {
       const P = G.players, two = P.length > 1, Q = P.map(score), s = P[0], win = s.result.type === 'goal';
       globe.endTravel(); globe.setTrails(P.map(p => ({ list: p.trail, color: pc(p) }))); globe.setRivals([], COLORS[0]); drawHud(s); hud.hidden = panel.hidden = true; screen.hidden = false; screen.dataset.kind = 'end'; layout();
-      globe.setStatus({ city: HOME, targets: new Set(), pick: null, dest: null }); globe.focusCity(HOME, 3.2).then(() => globe.setSpin(.12)); audio.region('title');
+      globe.setStatus({ city: HOME, targets: new Set(), pick: null, dest: null }); globe.focusCity(HOME, 3.2).then(() => globe.setSpin(.12)); (audio.travel(null), audio.mood(false, false), audio.region('title'));
       const top = !two ? 0 : winner(g); audio.play(two ? (top >= 0 && P[top].cpu ? 'over' : 'goal') : win ? 'goal' : 'over');
       const btns = '<div class="acts"><button class="btn" data-k="again">もう一度旅に出る</button><button class="btn sub" data-k="title">タイトルへ戻る</button></div>';
       if (two) {

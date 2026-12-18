@@ -1,5 +1,5 @@
 // ゲーム進行。画面は io に任せるので、自動プレイでも検証できる。時間の単位は「時間」。
-import { CITIES, CITY, MODES, FROM, AIRLINES, ALLIANCES, FEW, RARE, perSquare, THEMES, THEME_BONUS, CONTINENTS, continentOf, REGIONS, HOME, hopsTo, CARDS, MAX_CARDS, INSURANCE, JOBS, LODGE, SPOTS, GIGS } from './data.js';
+import { CITIES, CITY, MODES, FROM, AIRLINES, ALLIANCES, FEW, RARE, RARE_STEPS, POLES, POLES_K, DEAR, perSquare, THEMES, THEME_BONUS, CONTINENTS, continentOf, REGIONS, HOME, hopsTo, CARDS, MAX_CARDS, INSURANCE, JOBS, LODGE, SPOTS, GIGS } from './data.js';
 import { SIGHTS } from './sights.js';
 import { EVENTS } from './events.js';
 import { routePath } from './geo.js';
@@ -10,7 +10,7 @@ export const budget = days => days * 20000;
 export const START_UTC = Date.UTC(2026, 11, 1, 0); // 日本時間 12月1日 9:00
 export const FOOD = 10000;      // 1日の食費と雑費（ふつうの宿代こみ）
 const COLLAPSE = { hours: 72, money: 40000, hp: 50 };
-export const REST = { hours: 24 }, LANDING = { hours: 48, hp: 12, k: 300 };
+export const REST = { hours: 24 }, LANDING = { hours: 120, hp: 16, k: 450 };
 export const TAX = 5000, MAX_QUESTS = 2, CHARTER = { km: 7000, fare: 60000 };
 export const FINE = 10000, MAX_ACTS = 3, TIRED = 30, DEST_K = 130, QUEST_K = 45, MEET_K = 20, LAP_K = 600;
 /** 七つの大陸すべてに立った人への特別な思い出 */
@@ -43,10 +43,20 @@ export const spotsOf = id => SIGHTS[id];
 /** 観光 k(0〜2) の費用・時間・体力・思い出。もう見た所なら done */
 export function spot(s, k) {
   if (ICE(s)) return { ...LANDING, name: SIGHTS.antarctica[0], kind: '上陸探検', cost: 0, done: !!s.seen.antarctica };
-  const T = SPOTS[k], food = Math.round(FOOD * T.hours / 24 * s.fx / 100) * 100;
-  return { ...T, kind: T.name, name: SIGHTS[s.city][k], cost: r100(T.cost * (.5 + .5 * CITY[s.city].price) * s.fx) + food, hp: s.job === 'climber' ? Math.ceil(T.hp / 2) : T.hp, k: Math.round(T.k * (s.job === 'photo' ? 1.2 : 1) * (s.ill ? .6 : 1)), done: !!s.seen[s.city]?.includes(k) };
+  // 入場料や案内料は、その街の物価にそのまま比例する。ゴリラの森や環礁のように、世界のどこでも高くつく体験は別に上乗せする
+  const T = SPOTS[k], dear = k === 2 && DEAR[s.city] || 1, food = Math.round(FOOD * T.hours / 24 * living(s) * s.fx / 100) * 100;
+  return { ...T, kind: T.name, name: SIGHTS[s.city][k], dear: dear > 1, cost: r100(T.cost * CITY[s.city].price * dear * thrift(s) * s.fx) + food, hp: s.job === 'climber' ? Math.ceil(T.hp / 2) : T.hp, k: Math.round(T.k * (1 + (dear - 1) * .3) * (s.job === 'photo' ? 1.2 : 1) * (s.ill ? .6 : 1)), done: !!s.seen[s.city]?.includes(k) };
 }
-export const restCost = (s, k = 1) => ICE(s) ? 0 : r100(LODGE[k].cost * CITY[s.city].price * s.fx);
+/** その街での1日の食費と雑費の重さ。物価の安い街では半分ほど、高い街では1.5倍ほど */
+export const living = s => ICE(s) ? 1 : .3 + .7 * CITY[s.city].price;
+const thrift = s => s.job === 'saver' ? .7 : 1;
+export const restCost = (s, k = 1) => ICE(s) ? 0 : r100(LODGE[k].cost * CITY[s.city].price * thrift(s) * s.fx);
+/** 秘境に着いたときの思い出 */
+export const rareK = (s, id) => Math.round((RARE[id] || 0) * (s.job === 'explorer' ? 1.5 : 1));
+const rares = s => s.visited.filter(v => RARE[v]);
+/** 秘境めぐり。訪れた数が増えるほど、まとめて思い出になる。{n: 訪れた数, k: 思い出, next: 次の段階} */
+export const rareTour = s => { const n = rares(s).length, st = RARE_STEPS.filter(x => n >= x[0]).at(-1); return { n, k: st ? st[1] : 0, next: RARE_STEPS.find(x => n < x[0]) || null }; };
+export const poles = s => POLES.every(c => s.visited.includes(c));
 /** 1つの街にいるあいだにできる行動（観光・宿・資金かせぎ）は3つまで */
 export const actsLeft = s => MAX_ACTS - (s.did.n || 0);
 export const canAct = s => actsLeft(s) > 0;
@@ -139,7 +149,7 @@ export function departures(s) {
         add({
           code, al: A.al, lcc: L, name: A.name, color: A.color, ride,
           ...nextFlight(s, code + s.city + to, weekly(r, code, km)), few,
-          fare: sale ? r100(full * .55) : full, sale, full, miles: A.al === '-' ? 0 : Math.round(km * .621), need,
+          fare: sale ? r100(full * .55) : full, sale, full, miles: A.al === '-' ? 0 : Math.round(km * .621 * (s.job === 'miler' ? 1.5 : 1)), need,
           award: A.al !== '-' && s.miles[A.al] >= need && purse(s) >= TAX * s.fx,
         });
       }
@@ -229,7 +239,7 @@ async function runEvent(s, io, where, rnd, ctx = {}) {
   await collapseCheck(s, io);
   return d;
 }
-const pass = (s, h, food = true) => { s.hours -= h; if (food) s.money -= Math.round(FOOD * h / 24 * s.fx / 10) * 10; };
+const pass = (s, h, food = true, x = 1) => { s.hours -= h; if (food) s.money -= Math.round(FOOD * h / 24 * x * s.fx / 10) * 10; };
 
 /** 前回からたった日数ぶんの利息 */
 function interest(s) {
@@ -248,7 +258,7 @@ async function travel(s, dep, opt, award, biz, io, rnd) {
   if (award) s.miles[opt.al] -= opt.need;
   if (biz === 'mile') s.miles[opt.al] -= upNeed(opt.km);
   note(s, '🎫', `${CITY[from].name}から${CITY[dep.to].name}へ、${opt.name}で出発${award ? '（特典航空券）' : ''}${biz ? '（ビジネスクラス）' : ''}`, { m: -fare });
-  pass(s, opt.wait);
+  pass(s, opt.wait, true, living(s)); // 出発を待つあいだは、その街の物価で暮らす
   await io.depart(s, t);
   if (failed(s)) return failed(s);
   const elite = opt.al && isElite(s, opt.al), rate = tiring(s, opt, biz), hpRate = M.hp * rate;
@@ -296,7 +306,7 @@ async function travel(s, dep, opt, award, biz, io, rnd) {
   }
   if (opt.code && !s.air.includes(opt.code)) { s.air.push(opt.code); t.newAir = true; }
   const gap = Math.abs(CITY[from].tz - CITY[dep.to].tz), jet = Math.min(gap, 24 - gap);
-  if (opt.mode === 'plane' && jet >= 5 && !biz) { t.jet = jet; s.hp = Math.max(1, s.hp - (elite ? 3 : 6)); }
+  if (opt.mode === 'plane' && jet >= 5 && !biz && s.job !== 'sleeper') { t.jet = jet; s.hp = Math.max(1, s.hp - (elite ? 3 : 6)); }
   t.dateline = Math.abs(CITY[from].lon - CITY[dep.to].lon) > 180;
   s.city = dep.to; s.did = {};
   s.wind += opt.path.wind; s.stats[opt.mode] += opt.km; s.stats.longest = Math.max(s.stats.longest, opt.km);
@@ -465,6 +475,11 @@ async function playTurn(G, s, io, rnd) {
       if (failed(s)) return over(failed(s));
       const isNew = !s.visited.includes(s.city), c = CITY[s.city], more = {};
       if (isNew) { s.visited.push(s.city); note(s, c.icon, `${c.name}に到着。名物は「${c.card}」`); if (s.job === 'gourmet') { more.eat = remember(s, 'sight', 8, c.icon, `${c.name}で味わった「${c.card}」`); s.hp = Math.min(100, s.hp + 8); } } else note(s, '📍', `${c.name}に再び到着`);
+      if (isNew && RARE[s.city]) {
+        const T = rareTour(s), st = RARE_STEPS.find(x => x[0] === T.n);
+        if (st) { more.tour = { n: T.n, k: st[1] }; note(s, '🧭', `秘境めぐり${T.n}か所`); }
+        if (POLES.includes(s.city) && poles(s)) { more.poles = POLES_K; note(s, '🧭', '北と南の果て、両方に立った'); }
+      }
       const hit = G.dest && !G.dest.final && G.dest.to === s.city, old = G.dest?.to;
       if (hit) {
         more.prize = G.dest.prize; s.money += more.prize; s.stats.earned += more.prize; s.dests++; note(s, '🎯', `目的地の${c.name}に${s.versus ? '一番乗り' : '到着'}！`, { m: more.prize });
@@ -500,7 +515,7 @@ async function playTurn(G, s, io, rnd) {
       d.k = remember(s, 'sight', S.k, c.icon, `${c.name}の${S.name}`);
       note(s, '🌟', `${c.name}で「${S.name}」`, d); extra = { spot: k, name: S.name, kind: S.kind, quests: settleQuests(s, k).done };
     } else if (act.type === 'rest') {
-      const k = ice ? 1 : act.grade ?? 1, cost = restCost(s, k), bad = k === 0 && rnd() < .3;
+      const k = ice ? 1 : act.grade ?? 1, cost = restCost(s, k), bad = k === 0 && s.job !== 'sleeper' && rnd() < .3;
       d = apply(s, { t: -REST.hours, h: bad ? 8 : LODGE[k].hp }); s.money -= cost; d.m = -cost; const cured = s.ill && !bad; if (!bad) s.ill = false;
       if (LODGE[k].k) d.k = remember(s, 'sight', LODGE[k].k, '🛏️', `${c.name}のあこがれの宿に泊まった`);
       extra = { grade: k, bad, cured }; note(s, '🛏️', ice ? '探検船の船室で休んだ' : `${c.name}の${LODGE[k].name}に泊まった`, d);
@@ -529,7 +544,9 @@ export function score(s) {
     ['観光', 'テーマ旅', won.length ? won.map(t => `${t.name}${'★'.repeat(t.lv)}`).join('、') : 'なし', th.reduce((a, t) => a + t.bonus, 0)],
     ['都市', '訪れた都市', `${s.visited.length}都市`, (s.visited.length - 1) * CITY_K],
     ['都市', '大陸', `${lands.length}大陸`, (lands.length - 1) * 20],
-    ['都市', '秘境', rare.length ? rare.map(v => CITY[v].name).join('、') : 'なし', rare.reduce((a, v) => a + RARE[v], 0)],
+    ['都市', '秘境', rare.length ? rare.map(v => CITY[v].name).join('、') : 'なし', rare.reduce((a, v) => a + rareK(s, v), 0)],
+    ...(rareTour(s).k ? [['都市', '秘境めぐり', `${rare.length}か所`, rareTour(s).k]] : []),
+    ...(poles(s) ? [['都市', '北と南の果て', '両方に立った', POLES_K]] : []),
     ['出会い', '旅の出来事', `${s.stats.events}回`, P.hap],
     ['出会い', '道中の景色', `${P.view / 5}枚`, P.view],
     ...(s.versus ? [['出会い', '旅先での再会', `${P.meet / MEET_K}回`, P.meet]] : []),
@@ -543,7 +560,8 @@ export function score(s) {
   const total = rows.reduce((a, r) => a + r[3], 0), rank = TITLES.find(t => total >= t[0] * s.limit / 2400);
   const { plane, rail, bus, ship } = s.stats, km = plane + rail + bus + ship, badges = [];
   if (lands.length === 7) badges.push('七大陸踏破');
-  if (s.visited.includes('antarctica')) badges.push('南極到達');
+  if (s.seen.antarctica) badges.push('南極上陸'); else if (s.visited.includes('antarctica')) badges.push('南極到達');
+  if (rare.length >= 5) badges.push('秘境の達人');
   if (!plane) badges.push('空を飛ばない旅人');
   if (ship > km * .4) badges.push('海の申し子');
   if (rail + bus > km * .35) badges.push('大地を行く者');

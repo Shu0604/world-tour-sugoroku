@@ -24,7 +24,7 @@ export function cpuRoll(s, t, L, rnd = Math.random) {
   }
   return {};
 }
-const JOB_LIKE = { backpacker: 5, photo: 4, climber: 3, talker: 3, gourmet: 2, busker: 2 };
+const JOB_LIKE = { backpacker: 5, photo: 4, saver: 3.5, climber: 3, talker: 3, sleeper: 2.5, miler: 2.5, gourmet: 2, explorer: 2, busker: 2 };
 export const cpuJob = (ids, L, rnd = Math.random) => rnd() < L.smart ? ids.reduce((a, b) => JOB_LIKE[b] > JOB_LIKE[a] ? b : a) : ids[Math.floor(rnd() * ids.length)];
 
 /** 街での行動を1つ決める。時間のかからないことは、その場で済ませて notes に残す */
@@ -36,7 +36,7 @@ export function cpuCity(s, G, L, rnd = Math.random, notes = []) {
   if (!s.trail.length && rnd() < L.safe && buyInsurance(s)) notes.push('📄 海外旅行保険に入った');
   if (CASINO.has(s.city) && rnd() < L.casino && s.money > 200000) { const r = gamble(s, rnd() < .6 ? 'color' : 'number', 30000, rnd); if (r) notes.push(`カジノで${Math.abs(r.m).toLocaleString()}円${r.win ? '勝った' : '負けた'}`); }
   const free = canAct(s);
-  if (s.city === 'antarctica' && !s.seen.antarctica && free) return { type: 'sight', spot: 0 };
+  if (s.city === 'antarctica' && !s.seen.antarctica && free && days > 13) return { type: 'sight', spot: 0 };
   if (free && (s.hp < 38 || s.ill) && days > 3) return { type: 'rest', grade: s.money > 60000 ? 1 : 0 };
   const want = s.quests.find(q => q.kind === 'see' && q.to === s.city);
   if (free && want && s.money > spot(s, want.spot).cost + 20000 && days > 4) return { type: 'sight', spot: want.spot };

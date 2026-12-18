@@ -20,10 +20,7 @@ async function main() {
       const r = await ui.title(ok, load('sugoroku-best6'));
       if (r.load) { G = ok; setup = { days: ok.days, players: ok.players.map(p => ({ name: p.name, cpu: p.cpu })) }; } else setup = r;
     }
-    if (!G) { // 東回りと西回りは、遊ぶたびに入れ替える
-      const last = load('sugoroku-dir'), dir = last === 1 || last === -1 ? -last : Math.random() < .5 ? 1 : -1;
-      store('sugoroku-dir', dir); G = newGame(setup.players, setup.days, dir);
-    }
+    if (!G) G = newGame(setup.players, setup.days); // 東回りか西回りかは、毎回くじで決まる
     await run(G, ui.io);
     store('sugoroku-save', null);
     let record = false;

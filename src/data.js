@@ -163,7 +163,7 @@ ship tokyo vancouver 360 240000 太平洋横断クルーズ（季節運航） 14
 ship losangeles honolulu 120 105000 ハワイ航路クルーズ（季節運航）
 ship sydney auckland 80 72000 タスマン海クルーズ（季節運航） 155,-34 172,-33.8 175.5,-35.5
 ship sydney noumea 66 58000 南太平洋クルーズ（季節運航） 156,-30
-ship ushuaia antarctica 60 500000 南極探検船（往復・上陸つき） -66.5,-55.1 -65.5,-57 -63.8,-62.5
+ship ushuaia antarctica 60 500000 南極探検船（往復） -66.5,-55.1 -65.5,-57 -63.8,-62.5
 `.trim().split('\n').map(l => {
   const [mode, a, b, h, fare, ...rest] = l.split(' ');
   const i = rest.findIndex(x => /^-?[\d.]+,-?[\d.]+$/.test(x));
@@ -180,6 +180,12 @@ export const findRoute = (a, b, mode) => FROM[a].find(r => r.mode === mode && (r
 export const FEW = new Set(['easter', 'galapagos', 'paro', 'longyearbyen', 'yellowknife', 'antananarivo', 'palau', 'noumea', 'uluru', 'victoriafalls', 'seychelles', 'samarkand', 'tahiti', 'luangprabang', 'ushuaia', 'yakutsk', 'sal', 'bamako', 'windhoek', 'guam']);
 // 秘境ボーナス
 export const RARE = { antarctica: 300, easter: 50, galapagos: 45, longyearbyen: 40, paro: 35, antananarivo: 35, yellowknife: 30, yakutsk: 30, palau: 25, uluru: 25, ushuaia: 25, victoriafalls: 25, tahiti: 25, seychelles: 25, sal: 25, windhoek: 25, noumea: 20, kilimanjaro: 20, kigali: 20, manaus: 20, bamako: 20 };
+// 秘境めぐり。[訪れた数, 思い出]。届いたいちばん上の段だけを数える
+export const RARE_STEPS = [[2, 40], [3, 80], [5, 160], [8, 300], [12, 500]];
+// 北の果てと南の果て。両方に立つと特別な思い出
+export const POLES = ['longyearbyen', 'antarctica'], POLES_K = 250;
+// 「特別な体験」が、物価に関係なく高くつく街。許可料・船・小型機などの分で、数字は費用の倍率。そのぶん思い出も少し大きい
+export const DEAR = { kigali: 3, galapagos: 2.5, paro: 2.2, male: 2, victoriafalls: 2, antananarivo: 2, tahiti: 1.8, kilimanjaro: 1.8, nairobi: 1.8, cusco: 1.8, windhoek: 1.8, manaus: 1.8, longyearbyen: 1.6, lasvegas: 1.6, anchorage: 1.5, cairns: 1.5, palau: 1.5, uluru: 1.4, yellowknife: 1.4, easter: 1.3, tromso: 1.3 };
 // カジノのある街
 export const CASINO = new Set(['macau', 'lasvegas', 'singapore', 'nice', 'sydney', 'johannesburg', 'manila', 'lisbon', 'seoul', 'london', 'melbourne', 'saopaulo', 'buenosaires', 'cairo', 'berlin']);
 
@@ -228,8 +234,12 @@ export const JOBS = {
   busker: { icon: '🎸', name: '音楽好き', text: '路上ライブの投げ銭が2倍' },
   gourmet: { icon: '🍽️', name: '食いしん坊', text: '初めての街で名物を味わい、思い出+8、体力+8' },
   talker: { icon: '💬', name: '話し好き', text: '旅の出来事の思い出が3割増し' },
+  saver: { icon: '🪙', name: '節約上手', text: '宿と観光の費用が3割引' },
+  explorer: { icon: '🧭', name: '秘境好き', text: '秘境に着いたときの思い出が1.5倍' },
+  miler: { icon: '💳', name: 'マイル好き', text: '飛行機でたまるマイルが1.5倍' },
+  sleeper: { icon: '🛏️', name: 'どこでも眠れる', text: '安宿でも必ずぐっすり。時差ぼけもしない' },
 };
-// 観光の3段階。費用は物価しだい
+// 観光の3段階。費用は街の物価に比例する
 export const SPOTS = [
   { name: '街歩き', hours: 12, hp: 4, cost: 0, k: 14 },
   { name: '名所', hours: 24, hp: 6, cost: 4000, k: 30 },
