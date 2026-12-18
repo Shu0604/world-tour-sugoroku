@@ -124,10 +124,10 @@ export function createUI(globe, audio) {
       body = `<div class="sets"><button data-set="mute">音：${audio.muted ? 'オフ' : 'オン'}</button><button data-set="speed">動きの速さ：${speed > 1 ? 'はやい' : 'ふつう'}</button><button data-set="log">旅の記録</button><button data-set="quit">中断してタイトルへ</button></div>
       <div class="help"><h3>めざすこと</h3><ul><li>予算${G ? `${man(budget(G.days))}で` : 'を持って'}${CITY[HOME].name}を出発し、${G ? G.days : START.days}日のうちに地球を一周して帰ってくる。</li><li>勝敗を決めるのはお金ではなく<b>思い出</b>。世界一周をやりとげた人どうしなら、思い出の多い人の勝ち。やりとげたのが1人だけなら、その人の勝ち。</li><li>残ったお金は思い出にならない。帰りの旅費だけ気をつけて、うまく使い切ろう。借金を残して終わると、思い出が減る。</li></ul>
       <h3>1回の番</h3><ul><li><b>① 街ですごす</b>：観光・宿・資金かせぎから、合わせて${MAX_ACTS}つまで。何もせず出発してもいい。</li><li><b>② 出発</b>：行き先と便を選び、サイコロで進む。次の街に着いたら番が終わる。</li><li>2人のときは、<b>旅の日付が進んでいない人</b>が次に動く。早い便で動けば続けて番が回ることもあり、街でゆっくりすると相手が先に進む。</li></ul>
-      <h3>🌟 思い出の増やし方</h3><ul><li><b>観光</b>：どの街にも、街歩き・名所・特別な体験の3つがある。半日から2日かけて、ゆっくり味わう。手間とお金がかかるものほど心に残る。</li><li><b>出来事</b>：うれしい出会いも、つらいトラブルも、あとで旅の話になる。</li><li><b>たのまれごと</b>：手紙を届けたり、代わりに名所を見てきたり。果たすと思い出+${QUEST_K}とお礼。</li><li><b>訪れた街</b>は1つ+${CITY_K}。大陸、秘境、テーマ旅でも増える。秘境は2か所、3か所とめぐるほど、まとめて大きな思い出になる。</li><li><b>物価</b>：宿・観光・食費は街の物価しだい。安い街では同じ予算で長く楽しめ、高い街では財布がすぐ軽くなる。<b>世界一周</b>の達成は+${LAP_K}。</li></ul>
-      <h3>🎯 目的地</h3><ul><li>50日の旅では5つ、100日の旅では9つ。世界を片方向に1周する順に、決まった日に1つずつ発表される。早く着いたら、次の発表まで自由に過ごせる。</li><li>世界中の街から抽選で選ばれる。たいていは乗りつぎが必要。何回乗りつぐか、どの街を通るかは表示されない。地球儀の位置と各地の路線を手がかりに、自分で道すじを見つけよう。</li><li>2人のときは、先に着いた人が賞金と思い出+${DEST_K}。間に合わなかった人は違約金${yen(FINE)}。1人旅では、期限に遅れると違約金がかかり、賞金は半分になる。</li><li>残り${G ? finalDays(G) : 9}日を切ると、最後の目的地が${CITY[HOME].name}になる。東か西へ回り続け、「一周」を100%にして着けば世界一周達成。</li></ul>
-      <h3>💴 やりくり</h3><ul><li>食費や宿代、街での交通費などで1日${yen(FOOD)}かかる。</li><li>足りなくなったら、手伝い仕事・路上ライブ・露店でかせぐ。カジノのある街では、運だめしもできる。</li><li>6万円（帰国のときは15万円）より少なければ、回数に関係なく続けて働ける。</li><li><b>借金</b>：お金が足りなくても、${man(DEBT.limit)}まで借りて旅を続けられる（カジノには使えない）。利息は1日${DEBT.rate * 100}%。かせいだお金や賞金が入ると、自動で返済になる。旅の終わりに残っていると、1万円ごとに思い出−${DEBT.k}。</li></ul>
-      <h3>🤒 体力とトラブル</h3><ul><li>移動や観光で体力が減る。${TIRED}を切るか、体調を崩すと、進むマスが1つ減る。体調不良のあいだは観光の思い出も減る。宿や常備薬で治そう。</li><li>体力が0になると入院し、3日と4万円を失う。</li><li>海外旅行保険（${yen(INSURANCE)}）に入っておくと、盗難・病気・紛失で1万円以上かかったとき、1回だけ全額が戻る。</li></ul>
+      <h3>思い出の増やし方</h3><ul><li><b>観光</b>：どの街にも、街歩き・名所・特別な体験の3つがある。半日から2日かけて、ゆっくり味わう。手間とお金がかかるものほど心に残る。</li><li><b>出来事</b>：うれしい出会いも、つらいトラブルも、あとで旅の話になる。</li><li><b>たのまれごと</b>：手紙を届けたり、代わりに名所を見てきたり。果たすと思い出+${QUEST_K}とお礼。</li><li><b>訪れた街</b>は1つ+${CITY_K}。大陸、秘境、テーマ旅でも増える。秘境は2か所、3か所とめぐるほど、まとめて大きな思い出になる。</li><li><b>物価</b>：宿・観光・食費は街の物価しだい。安い街では同じ予算で長く楽しめ、高い街では財布がすぐ軽くなる。<b>世界一周</b>の達成は+${LAP_K}。</li></ul>
+      <h3>目的地</h3><ul><li>50日の旅では5つ、100日の旅では9つ。世界を片方向に1周する順に、決まった日に1つずつ発表される。早く着いたら、次の発表まで自由に過ごせる。</li><li>世界中の街から抽選で選ばれる。たいていは乗りつぎが必要。何回乗りつぐか、どの街を通るかは表示されない。地球儀の位置と各地の路線を手がかりに、自分で道すじを見つけよう。</li><li>2人のときは、先に着いた人が賞金と思い出+${DEST_K}。間に合わなかった人は違約金${yen(FINE)}。1人旅では、期限に遅れると違約金がかかり、賞金は半分になる。</li><li>残り${G ? finalDays(G) : 9}日を切ると、最後の目的地が${CITY[HOME].name}になる。東か西へ回り続け、「一周」を100%にして着けば世界一周達成。</li></ul>
+      <h3>やりくり</h3><ul><li>食費や宿代、街での交通費などで1日${yen(FOOD)}かかる。</li><li>足りなくなったら、手伝い仕事・路上ライブ・露店でかせぐ。カジノのある街では、運だめしもできる。</li><li>6万円（帰国のときは15万円）より少なければ、回数に関係なく続けて働ける。</li><li><b>借金</b>：お金が足りなくても、${man(DEBT.limit)}まで借りて旅を続けられる（カジノには使えない）。利息は1日${DEBT.rate * 100}%。かせいだお金や賞金が入ると、自動で返済になる。旅の終わりに残っていると、1万円ごとに思い出−${DEBT.k}。</li></ul>
+      <h3>体力とトラブル</h3><ul><li>移動や観光で体力が減る。${TIRED}を切るか、体調を崩すと、進むマスが1つ減る。体調不良のあいだは観光の思い出も減る。宿や常備薬で治そう。</li><li>体力が0になると入院し、3日と4万円を失う。</li><li>海外旅行保険（${yen(INSURANCE)}）に入っておくと、盗難・病気・紛失で1万円以上かかったとき、1回だけ全額が戻る。</li></ul>
       <h3>便と待ち時間</h3><ul><li>荷物をまとめて空港へ行き、搭乗手続きをするのに6時間。そのあとに出る、いちばん早い便に乗る。夜おそくに着いた街では、翌朝の便になることが多い。</li><li>便数は会社と路線ごとに違う。毎日何便も飛ぶ路線はほとんど待たず、週に数便の路線は出る曜日まで数日待つことがある。待つあいだに観光すると無駄がない。</li></ul>
       <h3>マスとサイコロ</h3><ul><li>飛行1時間が1マス。◎は車窓の一枚（思い出+5）、⏱は遅れ、★は持ち物、！は出来事（1回の移動で1度だけ）、»は2マス進む、♥は体力+10。</li><li>「定刻まで」の回数を超えると遅れ、早く着けば体力が回復する。</li><li>飛行機は、<b>サイコロを振るたびに体力が減り、回を重ねるほど重くなる</b>（−2、−4、−6…）。長い便ほど疲れる。</li><li><b>ビジネスクラス</b>：便を選ぶときに追加料金で変更できる。サイコロを2個振れて、疲れは半分、時差ぼけもない。長距離便で役に立つ。格安航空と小型機にはない。</li></ul>
       <h3>マイル</h3><ul><li>大手の航空会社に乗ると、連合ごとにマイルがたまる。4,000〜18,000マイルで、税金${yen(TAX)}だけの特典航空券に替えられる。1,500〜6,000マイルでビジネスクラスにも変更できる。</li><li>格安航空（LCC）は安いが疲れやすく、マイルはたまらない。</li></ul>
@@ -325,7 +325,7 @@ export function createUI(globe, audio) {
       G = g; applyPace(false); const D = G.dest, s = by || G.players.find(p => !p.result); if (!D) return;
       status(s, { dest: null }); drawHud(s); hud.querySelector('.dest')?.remove();
       const c = CITY[D.to], first = G.leg === 1 && !D.final, act = G.players.filter(p => !p.result);
-      show(`<div class="turn" style="--c:#ff7466"><small>${D.final ? '旅も大詰め' : first ? `今回は${G.dir > 0 ? '東' : '西'}回り。最初の目的地は` : `${G.leg}つ目の目的地は`}</small><h2 class="slot">？？？</h2><div class="after" hidden></div></div>`);
+      show(`<div class="turn" style="--c:var(--red)"><small>${D.final ? '旅も大詰め' : first ? `今回は${G.dir > 0 ? '東' : '西'}回り。最初の目的地は` : `${G.leg}つ目の目的地は`}</small><h2 class="slot">？？？</h2><div class="after" hidden></div></div>`);
       const el = panel.querySelector('.slot'); if (!D.final) for (let i = 0; i < 14; i++) { el.textContent = CITIES[Math.floor(Math.random() * CITIES.length)].name; audio.play('step'); await wait(50 + i * 9); }
       el.textContent = `${c.name}${D.final ? 'へ帰ろう！' : '！'}`; audio.play('goal'); status(s); globe.focusCity(D.to, 2.7);
       const box = panel.querySelector('.after'); box.hidden = false;
@@ -411,7 +411,7 @@ export function createUI(globe, audio) {
       if (more.poles) n.push(['up', `🧭 北の果てと南の果て、両方に立った。思い出+${more.poles}`]);
       for (const x of q.done) n.push(['mem', `${x.icon} ${x.item}を届けた。${x.thanks} 思い出+${QUEST_K}、お礼${yen(x.pay)}`]);
       for (const x of q.gone) n.push(['dn', `約束の日に間に合わなかった：${x.item}`]);
-      show(`${cityHead(s)}<div class="pad ev arr"><div class="big">${stamp(c, true, s.gold.includes(c.id))}</div><h2>${isNew ? `${c.name}に着いた！` : `${c.name}に戻ってきた`}</h2><p>名物は「${c.card}」。${c.desc}</p><ul class="notes">${n.map(([k, t]) => `<li class="${k}">${t}</li>`).join('')}</ul>${okBtn(s, c.id === 'antarctica' ? '氷の大地へ' : 'つづける')}</div>`);
+      show(`${cityHead(s)}<div class="pad ev arr"><div class="big">${stamp(c, true, s.gold.includes(c.id))}<div class="visa" style="--c:${REGIONS[c.region].color}"><i>${isNew ? 'ARRIVAL' : 'RE-ENTRY'}</i><b>${c.code}</b><span>${date(localTime(s))}</span></div></div><h2>${isNew ? `${c.name}に着いた！` : `${c.name}に戻ってきた`}</h2><p>名物は「${c.card}」。${c.desc}</p><ul class="notes">${n.map(([k, t]) => `<li class="${k}">${t}</li>`).join('')}</ul>${okBtn(s, c.id === 'antarctica' ? '氷の大地へ' : 'つづける')}</div>`);
       paint(s); if (q.done.length) audio.play('coin'); if (more.prize) audio.play('goal');
       await hold(s, more.prize ? 2200 : 1200);
     },
@@ -461,7 +461,7 @@ export function createUI(globe, audio) {
       const o = { mode: 'two', lv: 2, days: 50, n: ['', ''], ...load('sugoroku-setup') }; if (o.days !== 100) o.days = 50;
       const draw = () => {
         const seg = (k, list) => `<div class="seg">${list.map(([v, t, n]) => `<button data-k="${k}" data-v="${v}" aria-pressed="${String(o[k]) === String(v)}"><b>${t}</b><small>${n}</small></button>`).join('')}</div>`;
-        screen.innerHTML = `<div class="title"><h1>世界一周<span>すごろく</span></h1><p>東京を出発し、名所をめぐり、出会いとハプニングを乗りこえて、地球をひと回り。いちばん多くの思い出を持ち帰ろう。</p>
+        screen.innerHTML = `<div class="title"><p class="over"><span>ROUND-THE-WORLD SUGOROKU</span><span>HND ⇢ HND</span></p><h1>世界一周<span>すごろく</span></h1><p>東京を出発し、名所をめぐり、出会いとハプニングを乗りこえて、地球をひと回り。いちばん多くの思い出を持ち帰ろう。</p>
           ${saved ? `<button class="btn cont" data-go="load">つづきから<small>${saved.players.map(p => `${p.name}：${CITY[p.city].name}`).join('　')}</small></button>` : ''}
           <div class="setup">${seg('mode', [['two', '2人で対戦', '1台を交代で'], ['cpu', 'CPUと対戦', '1人で遊ぶ'], ['solo', '1人旅', '自分の記録に挑む']])}
           ${o.mode === 'cpu' ? seg('lv', [1, 2, 3].map(i => [i, LEVELS[i].name, LEVELS[i].note])) : ''}
