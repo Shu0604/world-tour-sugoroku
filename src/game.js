@@ -420,14 +420,16 @@ export function newDest(G, rnd) {
   if (!act.length) return;
   // 遅れているときは、その日の分まで飛ばす
   const now = Math.min(...act.map(elapsed)), k = Math.min(stops(G), Math.max((G.leg || 0) + 1, Math.floor(now / slot(G)) + 1)), n = stops(G), step = G.dir > 0 ? (360 / (n + 1) * n - 72) / (n - 1) : 360 / (n + 1), goal = G.dir > 0 ? 72 + step * (k - 1) : step * k; // 東回りは太平洋が広いので、最初からアメリカ大陸も候補に入れる
-  const all = CITIES.filter(c => c.id !== 'antarctica' && c.id !== HOME && !seen.has(c.id)).map(c => { const h = hopsTo(c.id), hs = act.map(p => h[p.city]), ks = act.map(p => kmOf(p.city, c.id)); return { id: c.id, min: Math.min(...hs), gap: Math.max(...hs) - Math.min(...hs), km: Math.min(...ks), mean: ks.reduce((a, b) => a + b) / ks.length, off: Math.abs(shift(HOME, c.id, G.dir) - goal) }; });
-  const same = act.every(p => p.city === act[0].city), lane = c => c.off < (G.dir > 0 && k === 1 ? 45 : Math.max(25, step * .55)), away = c => c.km > 1500, fair = c => c.gap <= 1 && (c.min >= 2 || act.length < 2 || c.gap === 0 && !same); // 先に動いた人だけが得をする街を避ける
+  const all = CITIES.filter(c => c.id !== 'antarctica' && c.id !== HOME && !seen.has(c.id)).map(c => { const h = hopsTo(c.id), hs = act.map(p => h[p.city]), ks = act.map(p => kmOf(p.city, c.id)); return { id: c.id, min: Math.min(...hs), gap: Math.max(...hs) - Math.min(...hs), km: Math.min(...ks), mean: ks.reduce((a, b) => a + b) / ks.length, at: shift(HOME, c.id, G.dir) }; });
+  // 選ぶ範囲は、進む向きに広い帯にする（狭いと、いつも同じ街ばかりになる）。前の目的地より先にあることだけは守る
+  const W = Math.max(45, step * .9), first = !G.at, from = first ? 25 : Math.max(G.at + 6, goal - W), hi = first ? (G.dir > 0 ? 150 : 110) : Math.min(340, Math.max(goal + W, from + 35)), lo = Math.min(hi - 30, from);
+  const same = act.every(p => p.city === act[0].city), lane = c => c.at > lo && c.at < hi, away = c => c.km > 1500, fair = c => c.gap <= 1 && (c.min >= 2 || act.length < 2 || c.gap === 0 && !same); // 先に動いた人だけが得をする街を避ける
   const pool = [c => lane(c) && away(c) && fair(c), c => lane(c) && c.min >= 2, c => lane(c) && away(c), lane, () => true].map(f => all.filter(f)).find(l => l.length >= 5) || all;
   if (!pool.length) return;
   // どの街も選ばれうる。遠すぎる街と、街の数が多い地域は少し控えめにして、各地に散らばるようにする
   const many = {}; for (const c of pool) many[CITY[c.id].region] = (many[CITY[c.id].region] || 0) + 1;
   const w = c => 1 / (1 + c.mean / 12000) / Math.sqrt(many[CITY[c.id].region]); let x = rnd() * pool.reduce((a, c) => a + w(c), 0);
-  const c = pool.find(c => (x -= w(c)) <= 0) || pool.at(-1); G.leg = k;
+  const c = pool.find(c => (x -= w(c)) <= 0) || pool.at(-1); G.leg = k; G.at = Math.max(G.at || 0, c.at);
   // 賞金は直線距離で決め、期限は一定にする（乗りつぎの回数が金額や日数から分からないように）
   G.dest = { to: c.id, prize: Math.round(((G.days <= 60 ? 180000 : 100000) + c.mean * 8) / 10000) * 10000, hops: c.min, due: now + slot(G) * 1.8 };
 }
