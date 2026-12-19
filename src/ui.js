@@ -51,15 +51,32 @@ export function createUI(globe, audio) {
   function layout() {
     const open = !panel.hidden, r = panel.getBoundingClientRect(), side = r.width < innerWidth * .7;
     if (!screen.hidden && screen.dataset.kind === 'title') return innerWidth > 820 ? globe.setOffset(-innerWidth * .2, 0) : globe.setOffset(0, innerHeight * .16);
-    if (!open) return globe.setOffset(0, 0);
+    setTop(); if (!open) return globe.setOffset(0, 0);
     side ? globe.setOffset((r.width + 12) / 2, 0) : globe.setOffset(0, Math.max(0, (r.height - hud.getBoundingClientRect().bottom) / 2));
   }
   new ResizeObserver(layout).observe(panel); addEventListener('resize', layout);
   function show(html, anim = true) {
     panel.hidden = false; panel.innerHTML = html;
     if (anim) { panel.classList.remove('in'); void panel.offsetWidth; panel.classList.add('in'); }
-    layout();
+    dock(); fit(); layout(); setTimeout(fit, 320);
   }
+  /** 押すものは、紙面の下に固定する。文章が長くても、スクロールせずに押せる */
+  function dock() {
+    const p = panel.querySelector(':scope > .pad, :scope > .turn'); if (!p) return;
+    const run = []; let e = p.lastElementChild;
+    while (e && e.matches('.btn,.acts:not(.spots),.use,.seg')) { run.unshift(e); e = e.previousElementSibling; }
+    if (!run.length) return;
+    let d = panel.querySelector(':scope > .dock'); if (!d) { d = document.createElement('div'); panel.append(d); }
+    d.className = `dock${p.classList.contains('ev') ? ' ev' : ''}${p.classList.contains('cas') ? ' cas' : ''}`; d.append(...run);
+  }
+  /** 収まらないときは、まず詰め、次に紙面を上へ広げ、最後に飾りを省く */
+  const FIT = ['t1', 't2', 'tall', 't3', 't4'];
+  function fit() {
+    const p = panel.querySelector(':scope > .pad, :scope > .turn'); panel.classList.remove(...FIT); if (!p || panel.hidden) return;
+    for (const c of FIT) { if (p.scrollHeight <= p.clientHeight + 1) break; panel.classList.add(c); }
+  }
+  const setTop = () => document.documentElement.style.setProperty('--top', `${Math.round(hud.hidden ? 0 : hud.getBoundingClientRect().bottom) + 6}px`);
+  let flash = ''; const take = () => { const f = flash; flash = ''; return f; };
   const on = (sel, f) => panel.querySelectorAll(sel).forEach(b => b.addEventListener('click', () => { audio.init(); audio.play('click'); f(b); }));
   const focusFirst = () => panel.querySelector('.btn:not(:disabled),.act:not(:disabled)')?.focus({ preventScroll: true, focusVisible: false });
   /** 「つづける」を待つ。コンピューターの番は自動で進む */
@@ -90,6 +107,7 @@ export function createUI(globe, audio) {
       const e = document.createElement('span'); e.className = `delta${diff > 0 ? ' up' : ''}${Math.abs(diff) >= 200000 ? ' huge' : ''}`; e.textContent = sign(diff, u); hud.querySelector(`[data-k=${k}]`).append(e);
       setTimeout(() => e.remove(), 2000);
     }
+    setTop();
   }
   const status = (s, o = {}) => { globe.setStatus({ city: s.city, visited: new Set(s.visited), dest: G.dest?.to || null, ...o }); globe.setRivals(G.players.filter(q => q !== s).map(q => ({ city: q.city, color: pc(q), name: q.name })), pc(s)); };
 
@@ -164,18 +182,18 @@ export function createUI(globe, audio) {
     const o = s.offer, sale = s.sale && deps.flatMap(d => d.options.filter(x => x.sale).map(x => ({ d, x })))[0], free = canAct(s), D = G.dest;
     const act = (a, t, fx, off) => `<button class="act" data-a="${a}" ${off ? 'disabled' : ''}><span class="t">${t}</span>${fx ? `<div class="fx">${fx.map(([k, x]) => `<span class="${k}">${x}</span>`).join('')}</div>` : ''}</button>`;
     const at = nextAt(G), hint = !D ? (at === null ? '🧭 目的地はすべて回り終えた。帰国の日まで、旅を楽しもう' : `🧭 次の目的地は${Math.floor(at / 24) + 1}日目に発表。それまで自由に旅をしよう（${G.dir > 0 ? '東' : '西'}へ進む）`) : D.final ? (lap(s) > .97 ? `🏁 世界一周はほぼ達成。${CITY[HOME].name}へ帰ればゴール！` : `🏁 最後の目的地は${CITY[HOME].name}。${s.wind < 0 ? '西' : '東'}回りで「一周」を100%にして帰ろう（いま${Math.round(lap(s) * 100)}%）`) : `🎯 目的地は${CITY[D.to].name}（${REGIONS[CITY[D.to].region].name}）${!s.versus ? `　期限あと${Math.max(0, Math.ceil((D.due - elapsed(s)) / 24))}日` : ''}`;
-    show(`${cityHead(s)}<div class="pad">${hint ? `<p class="hint">${hint}</p>` : ''}${s.money < poorLine(s) && canWork(s) ? `<p class="hint poor">${s.money < 0 ? `💳 借金中。あと${man(Math.max(0, purse(s)))}まで借りられる。利息は1日${DEBT.rate * 100}%。` : '💴 予算が残りわずか。'}${man(poorLine(s))}にとどくまでは、続けて何回でも働ける。</p>` : ''}
+    show(`${cityHead(s)}<div class="pad">${take()}${hint ? `<p class="hint">${hint}</p>` : ''}${s.money < poorLine(s) && canWork(s) ? `<p class="hint poor">${s.money < 0 ? `💳 借金中。あと${man(Math.max(0, purse(s)))}まで借りられる。利息は1日${DEBT.rate * 100}%。` : '💴 予算が残りわずか。'}${man(poorLine(s))}にとどくまでは、続けて何回でも働ける。</p>` : ''}
       <h3 class="step">${c.name}の見どころ　<em>${free ? `この街であと${actsLeft(s)}つ行動できる` : '行動は済んだ。次は出発しよう'}</em></h3><div class="acts spots">
         ${spotsOf(c.id).map((_, k) => { const S = spot(s, k); return `<button class="act${S.done ? ' seen' : ''}" data-a="sight" data-s="${k}" ${!free || S.done || !canPay(s, { type: 'sight', spot: k }) ? 'disabled' : ''}><span class="t"><small>${S.kind}${S.dear ? '・許可料や船代が高い' : ''}</small>${S.name}</span><div class="fx">${S.done ? '<span class="mem">✓ 思い出になった</span>' : `<span class="mem">思い出+${S.k}</span><span class="dn">${dur(S.hours)}</span>${S.cost ? `<span class="dn">−${yen(S.cost)}${S.cost > s.money ? '（借金）' : ''}</span>` : ''}`}</div></button>`; }).join('')}
       </div>
       ${o ? `<div class="offer"><small>たのまれごと</small><p>${o.story}</p>${questLine(s, o)}<button data-a="take" ${s.quests.length >= MAX_QUESTS ? 'disabled' : ''}>${s.quests.length >= MAX_QUESTS ? '手いっぱい' : '引き受ける'}</button></div>` : ''}
       ${sale ? `<button class="offer sale" data-sale="${sale.d.to}"><small>本日の割引</small><b>${CITY[sale.d.to].name}行き ${yen(sale.x.fare)}</b><small>${sale.x.name}　通常${yen(sale.x.full)}</small></button>` : ''}
-      <div class="acts ${ice ? 'two' : CASINO.has(c.id) ? 'two' : 'three'}">
+      </div><div class="dock"><div class="acts ${ice ? 'two' : CASINO.has(c.id) ? 'four' : 'three'}">
         ${act('rest', ice ? '船室で休む' : '宿に泊まる', [['up', '体力回復'], ['dn', dur(REST.hours)]], !free || (s.hp >= 100 && !s.ill))}
         ${ice ? '' : act('work', '資金かせぎ', [['q', canWork(s) ? '働く・ライブ' : 'また次の街で']], !canWork(s))}
         ${act('card', `持ち物 ${s.cards.length}`, [['q', s.half || s.charter ? '使用中：' + [s.half && 'クーポン', s.charter && '小型機'].filter(Boolean).join('・') : s.cards.map(k => CARDS[k].icon).join(' ') || '保険に入れる']])}
         ${CASINO.has(c.id) ? act('casino', 'カジノ', [['q', `あと${MAX_PLAYS - (s.did.casino || 0)}回`]], (s.did.casino || 0) >= MAX_PLAYS || s.money < 10000) : ''}
-      </div><button class="btn gap" data-a="go">${ice ? (s.seen.antarctica ? '船に戻って出発する' : '上陸せずに船で戻る') : `行き先を選ぶ<small>${deps.length}都市へ直行</small>`}</button></div>`);
+      </div><button class="btn" data-a="go">${ice ? (s.seen.antarctica ? '船に戻って出発する' : '上陸せずに船で戻る') : `行き先を選ぶ<small>${deps.length}都市へ直行</small>`}</button></div>`);
     paint(s);
     const r = await Promise.race([press('[data-a],[data-sale]').then(b => b.dataset.sale ? { pick: b.dataset.sale } : { a: b.dataset.a, s: +b.dataset.s }), picked]);
     globe.onPick = null;
@@ -267,7 +285,8 @@ export function createUI(globe, audio) {
         openTo = i; sel = null; biz = null; go.disabled = true; go.textContent = '便を選ぶ';
         if (i !== null) { const d = deps[i]; globe.showRoute(d.options[0].path, d.options[0].mode, d.options[0].n); globe.pickCity(d.to); globe.focusRoute(d.options[0].path); }
         draw(); if (i === null) return;
-        const j = deps[i].options.findIndex(o => o.ok); if (deps[i].options.length === 1 && j === 0) choose(i, 0);
+        // 乗れる便のうち、一覧のいちばん上を先に選んでおく。押すのは「出発」だけで済む
+        const j = deps[i].options.findIndex(o => o.ok); if (j >= 0) choose(i, j);
         list.querySelector('.flight.on')?.scrollIntoView({ block: scroll ? 'start' : 'nearest', behavior: 'smooth' });
       };
       const choose = (i, j, award, keep) => {
@@ -276,7 +295,7 @@ export function createUI(globe, audio) {
         sel = { type: 'depart', dep: d, opt: o, award: !!award, biz };
         list.querySelectorAll('.opt').forEach(e => { e.classList.toggle('on', +e.dataset.j === j && !award); e.classList.toggle('onaw', +e.dataset.j === j && !!award); e.querySelectorAll('[data-biz]').forEach(b => b.setAttribute('aria-pressed', +e.dataset.j === j && b.dataset.biz === biz)); });
         const after = s.money - cost - (biz === 'yen' ? bizFee(s, o) : 0);
-        go.disabled = false; go.innerHTML = `${ICON[o.mode]}${CITY[d.to].name}へ出発<small>${after < 0 && cost ? `借金が${man(-after)}に　` : ''}${biz ? `${yen(cost + (biz === 'yen' ? bizFee(s, o) : 0))}${biz === 'mile' ? `＋${upNeed(o.km).toLocaleString()}マイル` : ''}` : `${dur(o.total)}後に到着`}</small>`; globe.showRoute(o.path, o.mode, o.n);
+        go.disabled = false; go.innerHTML = `${ICON[o.mode]}${CITY[d.to].name}へ出発<small>${after < 0 && cost ? `借金が${man(-after)}に　` : ''}${biz ? `${yen(cost + (biz === 'yen' ? bizFee(s, o) : 0))}${biz === 'mile' ? `＋${upNeed(o.km).toLocaleString()}マイル` : ''}` : `${cost ? `${yen(cost)}　` : ''}${dur(o.total)}後に到着`}</small>`; globe.showRoute(o.path, o.mode, o.n);
       };
       const done = v => { globe.onPick = null; res(v); };
       on('[data-f]', b => { filter.r = b.dataset.f; openTo = null; sel = null; go.disabled = true; go.textContent = '便を選ぶ'; draw(); list.scrollTop = 0; });
@@ -311,8 +330,8 @@ export function createUI(globe, audio) {
       if (G.players.length < 2) return;
       globe.focusCity(s.city, 2.6); audio.play('event');
       const o = G.players[1 - s.i], a = score(s).total, b = score(o).total;
-      show(`<div class="turn" style="--c:${pc(s)}"><small>旅の${Math.floor(elapsed(s) / 24) + 1}日目</small><h2>${s.name}の番</h2>${G.streak > 1 && !o.result ? `<p>${o.name}より日付が前なので、つづけて動ける！</p>` : ''}<p>${CITY[s.city].name}　予算${man(s.money)}　残り${Math.floor(daysLeft(s))}日</p><p>${a === b ? '思い出の数は同じ' : a > b ? `思い出 ${pt(a)}（${pt(a - b)}リード）` : `思い出 ${pt(a)}（あと${pt(b - a)}で並ぶ）`}</p>${s.cpu ? '' : '<button class="btn" data-ok>はじめる</button>'}</div>`);
-      await hold(s, 900);
+      show(`<div class="turn" style="--c:${pc(s)}"><small>旅の${Math.floor(elapsed(s) / 24) + 1}日目</small><h2>${s.name}の番</h2>${G.streak > 1 && !o.result ? `<p>${o.name}より日付が前なので、つづけて動ける！</p>` : ''}<p>${CITY[s.city].name}　予算${man(s.money)}　残り${Math.floor(daysLeft(s))}日</p><p>${a === b ? '思い出の数は同じ' : a > b ? `思い出 ${pt(a)}（${pt(a - b)}リード）` : `思い出 ${pt(a)}（あと${pt(b - a)}で並ぶ）`}</p>${s.cpu || o.cpu ? '' : '<button class="btn" data-ok>はじめる</button>'}</div>`);
+      flash = ''; if (o.cpu && !s.cpu) await wait(1200); else await hold(s, 900);
     },
     async job(g, s, ids) {
       G = g; globe.setTrails([]); status(s); drawHud(s); globe.focusCity(s.city, 2.6);
@@ -329,9 +348,9 @@ export function createUI(globe, audio) {
       const el = panel.querySelector('.slot'); if (!D.final) for (let i = 0; i < 14; i++) { el.textContent = CITIES[Math.floor(Math.random() * CITIES.length)].name; audio.play('step'); await wait(50 + i * 9); }
       el.textContent = `${c.name}${D.final ? 'へ帰ろう！' : '！'}`; audio.play('goal'); status(s); globe.focusCity(D.to, 2.7);
       const box = panel.querySelector('.after'); box.hidden = false;
-      box.innerHTML = D.final ? `<p>「一周」を100%にして${c.name}に着けばゴール。世界一周の達成は、思い出+${LAP_K}。帰りの運賃を残しつつ、最後まで楽しもう。</p><ul class="notes">${act.map(p => `<li class="q">${s.versus ? `${p.name}：` : ''}一周${Math.round(lap(p) * 100)}%　残り${Math.floor(daysLeft(p))}日</li>`).join('')}</ul><button class="btn" data-ok>最後の旅へ</button>`
-        : `<p>${REGIONS[c.region].name}　賞金${man(D.prize)}</p><ul class="notes">${act.map(p => `<li class="q">${s.versus ? `${p.name}：` : ''}${CITY[p.city].name}から直線で約${(Math.round(kmOf(p.city, D.to) / 100) * 100).toLocaleString()}km</li>`).join('')}${first ? `<li class="up">${s.versus ? `先に着くと賞金と思い出+${DEST_K}。遅れた人は違約金${man(FINE)}` : `期限までに着くと賞金と思い出+${DEST_K}。遅れると違約金${man(FINE)}`}</li><li class="up">目的地は全部で${stops(G)}つ。世界を片方向に1周する順に、決まった日に発表される。早く着いたら、次の発表まで近くをゆっくり楽しもう</li><li class="up">地球を一周して${CITY[HOME].name}へ帰ってくれば、旅は完成</li>` : ''}</ul><button class="btn" data-ok>${first ? '旅に出る' : 'つづける'}</button>`;
-      layout(); await press('[data-ok]'); applyPace(G.players[G.turn]?.cpu);
+      box.innerHTML = D.final ? `<p>「一周」を100%にして${c.name}に着けばゴール。世界一周の達成は、思い出+${LAP_K}。帰りの運賃を残しつつ、最後まで楽しもう。</p><ul class="notes">${act.map(p => `<li class="q">${s.versus ? `${p.name}：` : ''}一周${Math.round(lap(p) * 100)}%　残り${Math.floor(daysLeft(p))}日</li>`).join('')}</ul>`
+        : `<p>${REGIONS[c.region].name}　賞金${man(D.prize)}</p><ul class="notes">${act.map(p => `<li class="q">${s.versus ? `${p.name}：` : ''}${CITY[p.city].name}から直線で約${(Math.round(kmOf(p.city, D.to) / 100) * 100).toLocaleString()}km</li>`).join('')}${first ? `<li class="up">${s.versus ? `先に着くと賞金と思い出+${DEST_K}。遅れた人は違約金${man(FINE)}` : `期限までに着くと賞金と思い出+${DEST_K}。遅れると違約金${man(FINE)}`}</li><li class="up">目的地は全部で${stops(G)}つ。世界を片方向に1周する順に、決まった日に発表される。早く着いたら、次の発表まで近くをゆっくり楽しもう</li><li class="up">地球を一周して${CITY[HOME].name}へ帰ってくれば、旅は完成</li>` : ''}</ul>`;
+      panel.querySelector('.turn').insertAdjacentHTML('beforeend', `<button class="btn" data-ok>${D.final ? '最後の旅へ' : first ? '旅に出る' : 'つづける'}</button>`); dock(); fit(); layout(); await press('[data-ok]'); applyPace(G.players[G.turn]?.cpu);
     },
     async fine(s, m) { audio.play('bad'); drawHud(s); show(`<div class="pad ev"><div class="ic">⌛</div><h2>目的地の期限に遅れた</h2><p>予約していた宿と現地ツアーの違約金がかかった。いまからでも、着けば賞金の半分はもらえる。</p>${effects({ m: -m })}<button class="btn" data-ok>つづける</button></div>`); await press('[data-ok]'); },
     async finish(g, s) {
@@ -417,7 +436,7 @@ export function createUI(globe, audio) {
     },
     async event(s, ev) {
       audio.play('event');
-      show(`<div class="pad ev${ev.big ? ' big' : ''}">${ev.big ? '<div class="bigl">大ハプニング</div>' : ''}<div class="ic">${ev.icon}</div><h2>${ev.title}</h2><p>${ev.text}</p><div class="acts">${ev.choices.map((c, i) => {
+      show(`<div class="pad ev${ev.big ? ' big' : ''}">${take()}${ev.big ? '<div class="bigl">大ハプニング</div>' : ''}<div class="ic">${ev.icon}</div><h2>${ev.title}</h2><p>${ev.text}</p><div class="acts">${ev.choices.map((c, i) => {
         const p = preview(s, c);
         return `<button class="act" data-c="${i}" ${s.cpu ? 'disabled' : ''}><span class="t">${c.label}</span>${p.chance ? `<div class="fx"><span class="q">うまくいく確率${p.chance}%</span>${p.k ? `<span class="mem">思い出+${p.k}</span>` : ''}${p.up > 0 ? `<span class="up">${sign(p.up, '円')}</span>` : ''}${p.down < 0 || p.dh || p.dt || p.ill ? `<span class="dn">外れ：${[p.down < 0 && sign(p.down, '円'), p.dh && `体力${sign(p.dh, '')}`, p.dt && `${dur(-p.dt)}かかる`, p.ill && '体調不良'].filter(Boolean).join('、')}</span>` : ''}</div>` : effects(p)}</button>`;
       }).join('')}</div></div>`);
@@ -431,7 +450,7 @@ export function createUI(globe, audio) {
     },
     async collapse(s, d) {
       audio.play('bad'); drawHud(s);
-      show(`<div class="pad ev"><div class="ic">🛌</div><h2>体力の限界……</h2><p>旅の無理がたたって倒れ、病院で休むことになった。観光と休養のバランスも、旅の腕のうち。</p>${effects(d)}${okBtn(s, '起き上がる')}</div>`);
+      show(`<div class="pad ev">${take()}<div class="ic">🛌</div><h2>体力の限界……</h2><p>旅の無理がたたって倒れ、病院で休むことになった。観光と休養のバランスも、旅の腕のうち。</p>${effects(d)}${okBtn(s, '起き上がる')}</div>`);
       await hold(s);
     },
     async cityResult(s, type, d, x) {
@@ -445,6 +464,8 @@ export function createUI(globe, audio) {
       }
       const th = type === 'sight' ? themeProgress(s).filter(t => t.cities.includes(c.id)) : [];
       audio.play(type === 'work' ? (d.m > 0 ? 'coin' : 'bad') : x.bad ? 'bad' : 'good'); drawHud(s);
+      const extra = `${x.quests?.length ? `<ul class="notes">${x.quests.map(q => `<li class="mem">${q.icon} 約束を果たした！ ${q.thanks} 思い出+${QUEST_K}、お礼${yen(q.pay)}</li>`).join('')}</ul>` : ''}${th.filter(t => t.steps.includes(t.n)).map(t => `<ul class="notes"><li class="up">${t.icon} ${t.name}　${t.n}都市達成！ 思い出+${t.bonus}</li></ul>`).join('')}`;
+      if (!s.cpu) { flash = `<div class="flash"><b>${type === 'sight' ? `✓ ${T[0]}` : T[0]}</b>${effects(d, '', true)}${extra}</div>`; return; }
       show(`${cityHead(s)}<div class="pad ev"><h2>${T[0]}</h2><p>${T[1]}</p>${effects(d, '', true)}${x.quests?.length ? `<ul class="notes">${x.quests.map(q => `<li class="mem">${q.icon} 約束を果たした！ ${q.thanks} 思い出+${QUEST_K}、お礼${yen(q.pay)}</li>`).join('')}</ul>` : ''}${th.length ? `<ul class="notes">${th.map(t => `<li class="${t.steps.includes(t.n) ? 'up' : 'q'}">${t.icon} ${t.name}　${t.n}都市${t.steps.includes(t.n) ? `達成！ 思い出+${t.bonus}` : ''}</li>`).join('')}</ul>` : ''}${okBtn(s)}</div>`);
       paint(s); await hold(s, 900);
     },
