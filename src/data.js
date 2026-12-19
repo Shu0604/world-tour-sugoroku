@@ -25,9 +25,9 @@ export const ALLIANCES = { S: { name: 'スターアライアンス', tiny: '★'
 
 // hp: 1時間あたりの体力消費
 export const MODES = {
-  plane: { name: '飛行機', hp: .8, roll: 2, color: '#ffe08a' },
-  rail: { name: '鉄道', hp: .8, color: '#9df0a8' },
-  bus: { name: 'バス', hp: 1.2, color: '#ffb27a' },
+  plane: { name: '飛行機', hp: 1, roll: 2, color: '#ffe08a' },
+  rail: { name: '鉄道', hp: .9, color: '#9df0a8' },
+  bus: { name: 'バス', hp: 1.4, color: '#ffb27a' },
   ship: { name: '船', hp: .08, color: '#7fd8ff' },
 };
 // hp: 1時間ごとに減る体力  roll: サイコロを振ると減る体力。1回目は2、2回目は4、3回目は6と、だんだん重くなる
@@ -176,10 +176,14 @@ for (const c of CITIES) FROM[c.id] = [];
 for (const r of ROUTES) { FROM[r.a].push(r); FROM[r.b].push(r); }
 export const findRoute = (a, b, mode) => FROM[a].find(r => r.mode === mode && (r.a === b || r.b === b));
 
-// 便が少ない空港。次の便まで余計に待つ
-export const FEW = new Set(['easter', 'galapagos', 'paro', 'longyearbyen', 'yellowknife', 'antananarivo', 'palau', 'noumea', 'uluru', 'victoriafalls', 'seychelles', 'samarkand', 'tahiti', 'luangprabang', 'ushuaia', 'yakutsk', 'sal', 'bamako', 'windhoek', 'guam']);
-// 秘境ボーナス
-export const RARE = { antarctica: 300, easter: 50, galapagos: 45, longyearbyen: 40, paro: 35, antananarivo: 35, yellowknife: 30, yakutsk: 30, palau: 25, uluru: 25, ushuaia: 25, victoriafalls: 25, tahiti: 25, seychelles: 25, sal: 25, windhoek: 25, noumea: 20, kilimanjaro: 20, kigali: 20, manaus: 20, bamako: 20 };
+// 秘境の決まり：そこから行ける街が RARE_MAX 以下の街。行ける街が少ないほど、着いたときの思い出が大きい
+/** その街から乗りかえなしで行ける街の数 */
+export const links = id => new Set(FROM[id].map(r => r.a === id ? r.b : r.a)).size;
+export const RARE_MAX = 8, RARE_TIERS = [[2, 50], [5, 35], [RARE_MAX, 25]]; // [行ける街の数の上限, 思い出]
+export const RARE = {};
+for (const c of CITIES) { const t = RARE_TIERS.find(x => links(c.id) <= x[0]); if (t) RARE[c.id] = c.id === 'antarctica' ? 300 : t[1]; }
+// 秘境の空港は便が少なく（週に3〜4便）、運賃も少し高い
+export const FEW = new Set(Object.keys(RARE).filter(c => c !== 'antarctica'));
 // 秘境めぐり。[訪れた数, 思い出]。届いたいちばん上の段だけを数える
 export const RARE_STEPS = [[2, 40], [3, 80], [5, 160], [8, 300], [12, 500]];
 // 北の果てと南の果て。両方に立つと特別な思い出
@@ -239,17 +243,17 @@ export const JOBS = {
   miler: { icon: '💳', name: 'マイル好き', text: '飛行機でたまるマイルが1.5倍' },
   sleeper: { icon: '🛏️', name: 'どこでも眠れる', text: '安宿でも必ずぐっすり。時差ぼけもしない' },
 };
-// 観光の3段階。費用は街の物価に比例する
+// 観光の3段階。時間と体力は半日・1日・2日で倍々にかかり、思い出も15・30・60と倍々。入場料や案内料を払うものは、そのぶん上乗せ（+5、+20）がある。費用は街の物価に比例する
 export const SPOTS = [
-  { name: '街歩き', hours: 12, hp: 4, cost: 0, k: 14 },
-  { name: '名所', hours: 24, hp: 6, cost: 4000, k: 30 },
-  { name: '特別な体験', hours: 48, hp: 10, cost: 26000, k: 64 },
+  { name: '街歩き', hours: 12, hp: 7, cost: 0, k: 15 },
+  { name: '名所', hours: 24, hp: 14, cost: 5000, k: 35 },
+  { name: '特別な体験', hours: 48, hp: 28, cost: 30000, k: 80 },
 ];
 // 旅の資金かせぎ。n は1〜10の目
 export const GIGS = {
-  day: { icon: '🧹', name: '宿の手伝い', text: '1日働いて、決まった額', hours: 24, hp: 12, pay: () => 26000 },
-  live: { icon: '🎸', name: '路上ライブ', text: '投げ銭は、その日の目しだい', hours: 12, hp: 9, pay: n => n === 1 ? 0 : n === 10 ? 60000 : n * 3000 },
-  sell: { icon: '🧶', name: '手作り品の露店', text: '材料費8,000円。売れるかは運しだい', hours: 12, hp: 8, pay: n => n <= 4 ? -8000 : n <= 8 ? 24000 : 70000 },
+  day: { icon: '🧹', name: '宿の手伝い', text: '1日働いて、決まった額', hours: 24, hp: 16, pay: () => 26000 },
+  live: { icon: '🎸', name: '路上ライブ', text: '投げ銭は、その日の目しだい', hours: 12, hp: 12, pay: n => n === 1 ? 0 : n === 10 ? 60000 : n * 3000 },
+  sell: { icon: '🧶', name: '手作り品の露店', text: '材料費8,000円。売れるかは運しだい', hours: 12, hp: 10, pay: n => n <= 4 ? -8000 : n <= 8 ? 24000 : 70000 },
 };
 export const LODGE = [
   { name: '相部屋の安宿', cost: 5000, hp: 35, note: '3割で眠れない。でも出会いがある' },

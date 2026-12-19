@@ -12,6 +12,11 @@ export const FOOD = 10000;      // 1日の食費と雑費（ふつうの宿代�
 const COLLAPSE = { hours: 72, money: 40000, hp: 50 };
 export const REST = { hours: 24 }, LANDING = { hours: 120, hp: 16, k: 450 };
 export const TAX = 5000, MAX_QUESTS = 2, CHARTER = { km: 7000, fare: 60000 };
+export const JET = 10; // 時差ぼけで減る体力
+/** 着いた街で出来事が起きる割合。初めての街 / 来たことのある街 / そのうち大きな出来事 */
+export const ARRIVE = { fresh: .24, again: .14, big: .04 };
+/** 疲れている（体力が TIRED 未満）と、観光の思い出がこの倍率になる */
+export const WEARY = .8;
 export const FINE = 10000, MAX_ACTS = 3, TIRED = 30, DEST_K = 130, QUEST_K = 45, MEET_K = 20, LAP_K = 600;
 /** 七つの大陸すべてに立った人への特別な思い出 */
 export const grandK = () => 1800;
@@ -44,8 +49,8 @@ export const spotsOf = id => SIGHTS[id];
 export function spot(s, k) {
   if (ICE(s)) return { ...LANDING, name: SIGHTS.antarctica[0], kind: '上陸探検', cost: 0, done: !!s.seen.antarctica };
   // 入場料や案内料は、その街の物価にそのまま比例する。ゴリラの森や環礁のように、世界のどこでも高くつく体験は別に上乗せする
-  const T = SPOTS[k], dear = k === 2 && DEAR[s.city] || 1, food = Math.round(FOOD * T.hours / 24 * living(s) * s.fx / 100) * 100;
-  return { ...T, kind: T.name, name: SIGHTS[s.city][k], dear: dear > 1, cost: r100(T.cost * CITY[s.city].price * dear * thrift(s) * s.fx) + food, hp: s.job === 'climber' ? Math.ceil(T.hp / 2) : T.hp, k: Math.round(T.k * (1 + (dear - 1) * .3) * (s.job === 'photo' ? 1.2 : 1) * (s.ill ? .6 : 1)), done: !!s.seen[s.city]?.includes(k) };
+  const T = SPOTS[k], dear = k === 2 && DEAR[s.city] || 1, weary = s.hp < TIRED && !s.ill, food = Math.round(FOOD * T.hours / 24 * living(s) * s.fx / 100) * 100;
+  return { ...T, kind: T.name, name: SIGHTS[s.city][k], dear: dear > 1, cost: r100(T.cost * CITY[s.city].price * dear * thrift(s) * s.fx) + food, hp: s.job === 'climber' ? Math.ceil(T.hp / 2) : T.hp, k: Math.round(T.k * (1 + (dear - 1) * .3) * (s.job === 'photo' ? 1.2 : 1) * (s.ill ? .6 : weary ? WEARY : 1)), weary, done: !!s.seen[s.city]?.includes(k) };
 }
 /** その街での1日の食費と雑費の重さ。物価の安い街では半分ほど、高い街では1.5倍ほど */
 export const living = s => ICE(s) ? 1 : .3 + .7 * CITY[s.city].price;
@@ -89,9 +94,9 @@ export function flightHours(a, b, km, wind, code) {
   }
   return Math.round(h * 12) / 12;
 }
-export const mileNeed = km => km < 2500 ? 4000 : km < 5500 ? 8000 : km < 9500 ? 13000 : 18000;
+export const mileNeed = km => km < 2500 ? 6000 : km < 5500 ? 12000 : km < 9500 ? 20000 : 28000;
 /** ビジネスクラスへの変更に要るマイル */
-export const upNeed = km => km < 2500 ? 1500 : km < 5500 ? 2500 : km < 9500 ? 4000 : 6000;
+export const upNeed = km => km < 2500 ? 3000 : km < 5500 ? 6000 : km < 9500 ? 10000 : 15000;
 
 /** 週に何便あるかの推定。会社が多い路線、大きな空港どうしほど多く、遠いほど少ない。会社ごとにも差がある */
 const STEPS = [2, 3, 4, 5, 7, 14, 21, 28];
@@ -114,9 +119,9 @@ export function nextFlight(s, id, f) {
   }
 }
 
-/** ビジネスクラスへの変更料金。長距離ほど1時間あたりが安い。格安航空と小型機にはない */
+/** ビジネスクラスへの変更料金。12,000円＋飛行1時間あたり4,000円。長距離ではエコノミーの運賃の半分ほどが上乗せになる。格安航空と小型機にはない */
 export const canBiz = o => o.mode === 'plane' && !o.lcc && !o.charter;
-export const bizFee = (s, o) => r100((5000 + 800 * o.ride) * s.fx);
+export const bizFee = (s, o) => r100((12000 + 4000 * o.ride) * s.fx);
 /** マイルでビジネスクラスに変えられるか。特典航空券と合わせるときは、両方の分が要る */
 export const canUp = (s, o, award) => canBiz(o) && o.al !== '-' && s.miles[o.al] >= upNeed(o.km) + (award ? o.need : 0);
 /** 乗っているあいだの疲れやすさ。ビジネスクラスは半分 */
@@ -173,7 +178,7 @@ export function departures(s) {
 }
 /** 途中のマス。photo=車窓の一枚 delay=足止め card=持ち物 event=出来事 */
 function makeSquares(n, rnd) {
-  const sq = Array.from({ length: n + 1 }, () => { const x = rnd(); return x < .17 ? 'event' : x < .35 ? 'photo' : x < .46 ? 'delay' : x < .54 ? 'card' : x < .62 ? 'heart' : x < .70 ? 'boost' : 'plain'; });
+  const sq = Array.from({ length: n + 1 }, () => { const x = rnd(); return x < .09 ? 'event' : x < .27 ? 'photo' : x < .38 ? 'delay' : x < .46 ? 'card' : x < .54 ? 'heart' : x < .62 ? 'boost' : 'plain'; });
   sq[0] = 'start'; sq[n] = 'goal'; return sq;
 }
 const VIEWS = {
@@ -306,7 +311,7 @@ async function travel(s, dep, opt, award, biz, io, rnd) {
   }
   if (opt.code && !s.air.includes(opt.code)) { s.air.push(opt.code); t.newAir = true; }
   const gap = Math.abs(CITY[from].tz - CITY[dep.to].tz), jet = Math.min(gap, 24 - gap);
-  if (opt.mode === 'plane' && jet >= 5 && !biz && s.job !== 'sleeper') { t.jet = jet; s.hp = Math.max(1, s.hp - (elite ? 3 : 6)); }
+  if (opt.mode === 'plane' && jet >= 5 && !biz && s.job !== 'sleeper') { t.jet = jet; s.hp = Math.max(1, s.hp - (elite ? JET / 2 : JET)); }
   t.dateline = Math.abs(CITY[from].lon - CITY[dep.to].lon) > 180;
   s.city = dep.to; s.did = {};
   s.wind += opt.path.wind; s.stats[opt.mode] += opt.km; s.stats.longest = Math.max(s.stats.longest, opt.km);
@@ -499,8 +504,8 @@ async function playTurn(G, s, io, rnd) {
       }
       const ice = s.city === 'antarctica', x = rnd();
       if (ice) await runEvent(s, io, ['antarctic'], rnd);
-      else if (x < .07) await runEvent(s, io, ['city'], rnd, { big: true });
-      else if (x < (isNew ? .48 : .36)) await runEvent(s, io, ['city'], rnd);
+      else if (x < ARRIVE.big) await runEvent(s, io, ['city'], rnd, { big: true });
+      else if (x < (isNew ? ARRIVE.fresh : ARRIVE.again)) await runEvent(s, io, ['city'], rnd);
       if (failed(s)) return over(failed(s));
       prepareCity(s, rnd);
       return null;
@@ -528,7 +533,7 @@ async function playTurn(G, s, io, rnd) {
     interest(s);
     await io.cityResult(s, act.type, d, extra);
     await collapseCheck(s, io);
-    if (act.type === 'sight' && !failed(s) && (ice || rnd() < [.15, .25, .4][act.spot])) await runEvent(s, io, ice ? ['antarctic'] : ['sight'], rnd);
+    if (act.type === 'sight' && !failed(s) && (ice || rnd() < [.08, .15, .28][act.spot])) await runEvent(s, io, ice ? ['antarctic'] : ['sight'], rnd);
     if (failed(s)) return over(failed(s));
   }
 }
