@@ -1,6 +1,6 @@
 // コンピューターの旅人。画面を持たないので、対戦相手にも自動検証にも使う
 import { CITY, FROM, RARE, THEMES, CASINO, CARDS, HOME, hopsTo } from './data.js';
-import { departures, daysLeft, spot, takeOffer, worth, gamble, canAct, canWork, useCard, buyInsurance, CHARTER, purse, canBiz, canUp, bizFee, tireOf } from './game.js';
+import { departures, daysLeft, spot, takeOffer, worth, gamble, canAct, canWork, canRest, useCard, buyInsurance, CHARTER, purse, canBiz, canUp, bizFee, tireOf } from './game.js';
 import { routePath } from './geo.js';
 
 // sight: 目的地が出ているあいだの、寄り道の観光への熱心さ  keep: 観光しても手元に残すお金  work: これより貧しければ働く  dest: 目的地をめざす強さ  read: 相手に先を越されそうな目的地への熱心さ  rush: 帰国を急ぐときの時間の重み  fresh: 初めての街への興味  ahead: 進む向きへの熱心さ
@@ -29,7 +29,7 @@ export const cpuJob = (ids, L, rnd = Math.random) => rnd() < L.smart ? ids.reduc
 
 /** 街での行動を1つ決める。時間のかからないことは、その場で済ませて notes に残す */
 export function cpuCity(s, G, L, rnd = Math.random, notes = []) {
-  const days = daysLeft(s), D = G.dest, dir = Math.abs(s.wind) > 40 ? Math.sign(s.wind) : G.dir, left = 360 - s.wind * dir, hurry = !!D?.final || days < 5 + left / 360 * L.pace;
+  const days = daysLeft(s), D = G.dest, dir = Math.abs(s.wind) > 40 ? Math.sign(s.wind) : G.dir, left = 360 - s.wind * dir, pace = L.pace * Math.min(1, G.days / 45), hurry = !!D?.final || days < 5 + left / 360 * pace;
   const use = k => { if (!s.cards.includes(k) || rnd() > L.card) return false; const r = useCard(G, s, k, rnd); if (r.ok) notes.push(`${CARDS[k].icon}${CARDS[k].name}：${r.text}`); return r.ok; };
   if (s.offer && rnd() < L.quest) { takeOffer(s); notes.push('たのまれごとを引き受けた'); }
   if (s.hp < 40 || s.ill) use('spa');
@@ -37,11 +37,11 @@ export function cpuCity(s, G, L, rnd = Math.random, notes = []) {
   if (CASINO.has(s.city) && rnd() < L.casino && s.money > 200000) { const r = gamble(s, rnd() < .6 ? 'color' : 'number', 30000, rnd); if (r) notes.push(`カジノで${Math.abs(r.m).toLocaleString()}円${r.win ? '勝った' : '負けた'}`); }
   const free = canAct(s);
   if (s.city === 'antarctica' && !s.seen.antarctica && free && days > 13) return { type: 'sight', spot: 0 };
-  if (free && (s.hp < 38 || s.ill) && days > 3) return { type: 'rest', grade: s.money > 60000 ? 1 : 0 };
+  if (canRest(s) && (s.hp < 38 || s.ill) && days > 3) return { type: 'rest', grade: s.money > 60000 ? 1 : 0 };
   const want = s.quests.find(q => q.kind === 'see' && q.to === s.city);
   if (free && want && s.money > spot(s, want.spot).cost + 20000 && days > 4) return { type: 'sight', spot: want.spot };
   if (canWork(s) && s.money < (s.ending ? 150000 : L.work) && days > 3 && s.hp > 16) return { type: 'work', gig: L.smart > .9 ? (s.job === 'busker' || s.money < 40000 ? 'live' : 'sell') : ['day', 'live', 'sell'][Math.floor(rnd() * 3)] };
-  if (free && s.hp > 34 && (!hurry || days > 7 + left / 360 * L.pace)) for (const k of [2, 1, 0]) { const S = spot(s, k); if (!S.done && s.money > S.cost + L.keep && rnd() < (D ? L.sight : 1) * (k === 2 && s.money < 250000 ? .7 : 1)) return { type: 'sight', spot: k }; }
+  if (free && s.hp > 34 && (!hurry || days > 7 + left / 360 * pace)) for (const k of [2, 1, 0]) { const S = spot(s, k); if (!S.done && s.money > S.cost + L.keep && rnd() < (D ? L.sight : 1) * (k === 2 && s.money < 250000 ? .7 : 1)) return { type: 'sight', spot: k }; }
 
   if (D && !hurry && s.cards.includes('charter') && hopsTo(D.to)[s.city] >= 2 && km(s.city, D.to) < CHARTER.km && s.money > 120000) use('charter');
   let deps = departures(s);

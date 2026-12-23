@@ -6,7 +6,7 @@ import { routePath } from './geo.js';
 
 export const START = { days: 100, hp: 100 };
 /** 旅の予算。1日あたり2万円（50日で100万円、100日で200万円） */
-export const budget = days => days * 20000;
+export const budget = days => days <= 35 ? 800000 : days * 20000; // 30日の旅は、一周ぶんの運賃が重いので多め
 export const START_UTC = Date.UTC(2026, 11, 1, 0); // 日本時間 12月1日 9:00
 export const FOOD = 10000;      // 1日の食費と雑費（ふつうの宿代こみ）
 const COLLAPSE = { hours: 72, money: 40000, hp: 50 };
@@ -65,6 +65,18 @@ export const poles = s => POLES.every(c => s.visited.includes(c));
 /** 1つの街にいるあいだにできる行動（観光・宿・資金かせぎ）は3つまで */
 export const actsLeft = s => MAX_ACTS - (s.did.n || 0);
 export const canAct = s => actsLeft(s) > 0;
+/** 宿は1つの街で1回。疲れきっているときと体調不良のときは、何度でも泊まれる */
+export const canRest = s => (!s.did.rest || s.hp < TIRED || s.ill) && (s.hp < 100 || s.ill);
+/** 観光のあとで出来事が起きる割合（街歩き・名所・特別な体験） */
+const SIGHT_EVENT = [.08, .15, .28];
+/** 滞在の見積もり。観光 spots をこなし、最後に宿 grade（null なら泊まらない）に泊まったときの合計。faint: 途中で体力が尽きる */
+export function planStay(s, spots, grade = null) {
+  const v = { ...s }, out = { hours: 0, cost: 0, k: 0, down: 0, up: 0, n: 0 };
+  for (const k of [...spots].sort()) { const S = spot(v, k); if (S.done) continue; out.n++; out.hours += S.hours; out.cost += S.cost; out.k += S.k; out.down += S.hp; v.hp -= S.hp; }
+  out.faint = v.hp <= 0; v.hp = Math.max(0, v.hp);
+  if (grade !== null) { const g = ICE(s) ? 1 : grade; out.hours += REST.hours; out.cost += restCost(s, g); out.k += LODGE[g].k || 0; out.up = Math.min(START.hp - v.hp, LODGE[g].hp); v.hp += out.up; }
+  out.hp = v.hp; return out;
+}
 /** この額に届くまでは、行動の数に関係なく働ける */
 export const poorLine = s => s.ending ? 150000 : 60000;
 export const canWork = s => !ICE(s) && (canAct(s) || s.money < poorLine(s));
@@ -411,7 +423,7 @@ export const finalDays = G => G.days <= 60 ? 7 : 9;
 const shift = (a, b, dir) => (((CITY[b].lon - CITY[a].lon) * dir) % 360 + 360) % 360;
 function finale(G) { G.dest = { to: HOME, prize: 0, final: true, hops: 0 }; for (const p of G.players) p.ending = true; }
 /** 旅程表。世界一周券のように片方向へちょうど1周するよう、目的地の数を決めて等間隔に並べ、決まった日に1つずつ発表する */
-export const stops = G => G.days <= 60 ? 5 : 9;
+export const stops = G => G.days <= 35 ? 3 : G.days <= 60 ? 5 : 9;
 const slot = G => (G.days - finalDays(G)) * 24 / stops(G);
 /** 次の目的地が発表される時刻（出発からの時間）。もうなければ null */
 export const nextAt = G => G.dest || (G.leg || 0) >= stops(G) ? null : (G.leg || 0) * slot(G);
@@ -512,30 +524,40 @@ async function playTurn(G, s, io, rnd) {
       prepareCity(s, rnd);
       return null;
     }
-    let d, extra = {}; const ice = ICE(s), c = CITY[s.city];
-    if (!canPay(s, act)) continue;
-    s.did.n = (s.did.n || 0) + 1;
-    if (act.type === 'sight') {
-      const k = ice ? 0 : act.spot, S = spot(s, k);
-      d = apply(s, { t: -S.hours, h: -S.hp }); d.m = -S.cost; s.money += d.m;
-      (s.seen[s.city] ||= []).push(k); if (!s.gold.includes(s.city)) s.gold.push(s.city);
-      d.k = remember(s, 'sight', S.k, c.icon, `${c.name}の${S.name}`);
-      note(s, '🌟', `${c.name}で「${S.name}」`, d); extra = { spot: k, name: S.name, kind: S.kind, quests: settleQuests(s, k).done };
-    } else if (act.type === 'rest') {
-      const k = ice ? 1 : act.grade ?? 1, cost = restCost(s, k), bad = k === 0 && s.job !== 'sleeper' && rnd() < .3;
-      d = apply(s, { t: -REST.hours, h: bad ? 8 : LODGE[k].hp }); s.money -= cost; d.m = -cost; const cured = s.ill && !bad; if (!bad) s.ill = false;
-      if (LODGE[k].k) d.k = remember(s, 'sight', LODGE[k].k, '🛏️', `${c.name}のあこがれの宿に泊まった`);
-      extra = { grade: k, bad, cured }; note(s, '🛏️', ice ? '探検船の船室で休んだ' : `${c.name}の${LODGE[k].name}に泊まった`, d);
+    let d, extra = {}, type = act.type; const ice = ICE(s), c = CITY[s.city];
+    // 滞在：選んだ観光を順にこなし、最後に宿で休む。観光だけ、宿だけでもよい
+    const stay = type === 'stay' ? act : type === 'sight' ? { spots: [act.spot], grade: null } : type === 'rest' ? { spots: [], grade: act.grade ?? 1 } : null;
+    if (stay) {
+      const spots = ice ? (stay.spots.length ? [0] : []) : [...new Set(stay.spots)].sort().slice(0, Math.max(0, actsLeft(s))), X = { spots: [], names: [], quests: [] }; let quiet = 1;
+      d = { m: 0, t: 0, h: 0, k: 0 }; const add = x => { d.m += x.m || 0; d.t += x.t || 0; d.h += x.h || 0; d.k += x.k || 0; };
+      for (const k of spots) {
+        const S = spot(s, k); if (S.done || !ice && S.cost > purse(s)) continue;
+        const x = apply(s, { t: -S.hours, h: -S.hp }); x.m = -S.cost; s.money += x.m; s.did.n = (s.did.n || 0) + 1;
+        (s.seen[s.city] ||= []).push(k); if (!s.gold.includes(s.city)) s.gold.push(s.city);
+        x.k = remember(s, 'sight', S.k, c.icon, `${c.name}の${S.name}`);
+        note(s, '🌟', `${c.name}で「${S.name}」`, x); add(x); X.spots.push(k); X.names.push(S.name); X.kind = S.kind; X.quests.push(...settleQuests(s, k).done); quiet *= 1 - SIGHT_EVENT[k];
+        if (s.hp <= 0 || failed(s)) break; // 倒れたら、残りの予定は取りやめ
+      }
+      const g = ice ? 1 : stay.grade;
+      if (g !== null && g !== undefined && s.hp > 0 && !failed(s) && canRest(s) && (g === 0 || ice || restCost(s, g) <= purse(s))) {
+        const cost = restCost(s, g), bad = g === 0 && s.job !== 'sleeper' && rnd() < .3;
+        const x = apply(s, { t: -REST.hours, h: bad ? 8 : LODGE[g].hp }); s.money -= cost; x.m = -cost; X.cured = s.ill && !bad; if (!bad) s.ill = false; s.did.rest = 1;
+        if (LODGE[g].k) x.k = remember(s, 'sight', LODGE[g].k, '🛏️', `${c.name}のあこがれの宿に泊まった`);
+        X.grade = g; X.bad = bad; note(s, '🛏️', ice ? '探検船の船室で休んだ' : `${c.name}の${LODGE[g].name}に泊まった`, x); add(x);
+      }
+      if (!X.spots.length && X.grade === undefined) continue;
+      type = X.spots.length > 1 || X.spots.length && X.grade !== undefined ? 'stay' : X.spots.length ? 'sight' : 'rest';
+      extra = { ...X, spot: X.spots[0], name: X.names[0], event: X.spots.length && (ice || rnd() < 1 - quiet) };
     } else {
       const g = act.gig || 'day', J = GIGS[g], n = 1 + Math.floor(rnd() * 10), m = gigPay(s, g, n);
-      d = apply(s, { m, big: true, t: -J.hours, h: -J.hp }); s.stats.gigs++;
+      d = apply(s, { m, big: true, t: -J.hours, h: -J.hp }); s.stats.gigs++; s.did.n = (s.did.n || 0) + 1;
       if (g !== 'day' && n >= 9) d.k = remember(s, 'hap', 16, J.icon, `${c.name}の${J.name}が大盛況`);
       extra = { n, gig: g }; note(s, J.icon, `${c.name}で${J.name}`, d);
     }
     interest(s);
-    await io.cityResult(s, act.type, d, extra);
+    await io.cityResult(s, type, d, extra);
     await collapseCheck(s, io);
-    if (act.type === 'sight' && !failed(s) && (ice || rnd() < [.08, .15, .28][act.spot])) await runEvent(s, io, ice ? ['antarctic'] : ['sight'], rnd);
+    if (extra.event && !failed(s)) await runEvent(s, io, ice ? ['antarctic'] : ['sight'], rnd);
     if (failed(s)) return over(failed(s));
   }
 }

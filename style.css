@@ -337,3 +337,8 @@ svg.i{width:1.25em;height:1.25em;fill:currentColor;vertical-align:-.25em;flex:no
 #panel.t3 .hint:not(.poor){display:none}#panel.t3 .flash .notes li,#panel.t3 .offer small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#panel.t3 .offer{grid-template-columns:minmax(0,1fr) auto}#panel.t3 .offer button{min-height:38px}
 #panel.t3 .flash .notes{margin:2px 0 0;padding:2px 0 0;line-height:1.5;font-size:11.5px}#panel.t3 .flash .notes li{padding:0}
 #panel.t4 .step,#panel.t4 .flash .notes,#panel.t4 .hint{display:none}#panel.t4 .spots .act{min-height:36px;padding-block:2px}
+/* 滞在プラン：選んだ見どころ */
+.spots .act[aria-pressed=true]{background:rgba(242,180,90,.18);box-shadow:inset 0 0 0 1.5px var(--accent)}
+.spots .act[aria-pressed=true] .t::before{content:"✓ ";color:var(--accent)}
+.all{font:inherit;font-weight:600;color:var(--accent);padding:8px 2px 8px 12px;margin:-8px 0;text-decoration:underline;text-underline-offset:3px}
+.step .sum{color:var(--accent)}

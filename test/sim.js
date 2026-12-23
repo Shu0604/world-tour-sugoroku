@@ -57,7 +57,7 @@ const SEC = { leg: 32, roll: 5, event: 14, sight: 9, rest: 8, work: 9, meet: 5, 
 async function trial(label, players, days, N = 200) {
   const st = players.map(() => ({ goal: 0, sc: [], money: [], vis: 0, gold: 0, left: 0, legs: 0, win: 0, sum: {}, rank: {}, ice: 0, low: [] })); const tot = {}; let sec = 0, ev = 0, big = 0;
   for (let i = 0; i < N; i++) {
-    const G = newGame(players.map((c, k) => ({ name: 'P' + k, cpu: c })), days); G.n = { roll: 0, event: 0, big: 0, sight: 0, rest: 0, work: 0, meet: 0, square: 0, collapse: 0, fine: 0, dest: 0 }; G.low = players.map(() => 1e9);
+    const G = newGame(players.map((c, k) => ({ name: 'P' + k, cpu: c })), days); G.n = { stay: 0, roll: 0, event: 0, big: 0, sight: 0, rest: 0, work: 0, meet: 0, square: 0, collapse: 0, fine: 0, dest: 0 }; G.low = players.map(() => 1e9);
     await run(G, io(G)); const q = G.players.map(score);
     G.players.forEach((s, k) => {
       const a = st[k]; ok(Number.isFinite(s.money + s.hours + s.hp + q[k].total), '数値異常'); ok(s.hp <= 100 && s.hp >= 0, '体力の範囲 ' + s.hp);
@@ -71,7 +71,7 @@ async function trial(label, players, days, N = 200) {
   st.forEach((a, k) => { out(`  ${(LEVELS[players[k]] || LAZY).name}: 帰国${Math.round(a.goal / N * 100)}% 思い出(中央)${mid(a.sc)} 最高${a.sc.at(-1)} 残高(下位1割/中央/上位1割)${[.1, .5, .9].map((p, i) => Math.round(a.money.sort((x, y) => x - y)[Math.floor(N * p)] / 1e4)).join('/')}万円 途中の最低(中央)${Math.round(mid(a.low) / 1e4)}万 区間${(a.legs / N).toFixed(1)} 都市${(a.vis / N).toFixed(1)} 金${(a.gold / N).toFixed(1)} 残${(a.left / N).toFixed(0)}日 南極${a.ice}${players.length > 1 ? ` 勝率${Math.round(a.win / N * 100)}%` : ''} ${JSON.stringify(a.rank)}`); out('    ' + Object.entries(a.sum).map(([k, v]) => k + Math.round(v)).join(' ')); });
 }
 await trial('1人旅 100日 工夫なし', [0], 100); await trial('1人旅 50日 工夫なし', [0], 50);
-for (const d of [100, 50]) for (const k of [1, 2, 3]) await trial(`1人旅 ${d}日 ${LEVELS[k].name}`, [k], d);
-for (const d of [100, 50]) { await trial(`対戦 ${d}日 ふつう 対 ふつう`, [2, 2], d); await trial(`対戦 ${d}日 ふつう 対 つよい`, [2, 3], d); await trial(`対戦 ${d}日 ふつう 対 よわい`, [2, 1], d); await trial(`対戦 ${d}日 工夫なし 対 よわい`, [0, 1], d); }
+for (const d of [100, 50, 30]) for (const k of [1, 2, 3]) await trial(`1人旅 ${d}日 ${LEVELS[k].name}`, [k], d);
+for (const d of [100, 50, 30]) { await trial(`対戦 ${d}日 ふつう 対 ふつう`, [2, 2], d); await trial(`対戦 ${d}日 ふつう 対 つよい`, [2, 3], d); await trial(`対戦 ${d}日 ふつう 対 よわい`, [2, 1], d); await trial(`対戦 ${d}日 工夫なし 対 よわい`, [0, 1], d); }
 out('目的地までの最短の乗車回数 ' + JSON.stringify(hist));
 out(bad ? `失敗 ${bad}件` : 'データ検証OK');
